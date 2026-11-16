@@ -33,6 +33,11 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 //	implementation 'org.springframework.security:spring-security-crypto'
     implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // JWT 만들기·검증 (jjwt). api는 코드에서 쓰는 인터페이스, impl·jackson은 실행할 때만 필요한 구현이라 runtimeOnly
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
     runtimeOnly 'com.mysql:mysql-connector-j'
 
     // API 문서 자동 생성 (Swagger UI: http://localhost:8080/swagger-ui.html)
