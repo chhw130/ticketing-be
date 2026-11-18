@@ -46,7 +46,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResult<LoginResult>> login(@Valid @RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<ApiResult<Void>> login(@Valid @RequestBody LoginRequest loginRequest) {
         LoginResult loginResult = authService.login(loginRequest.loginId(), loginRequest.password());
 
         ResponseCookie accessCookie = tokenCookie(ACCESS_TOKEN_COOKIE, loginResult.accessToken(), "/", jwtProvider.getAccessValidity());
@@ -55,7 +55,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
-                .body(ApiResult.of("로그인 성공", null));
+                .body(ApiResult.of("로그인 성공", null)); // 토큰은 쿠키로만 보낸다. body에 넣으면 JS가 읽을 수 있어 HttpOnly의 의미가 없어진다
     }
 
     // 토큰 쿠키 공통 설정. 재발급 API에서도 같은 설정으로 다시 굽게 된다

@@ -25,6 +25,7 @@ public class SecurityConfig {
                 // 경로별 규칙: 위에서부터 검사해서 처음 맞는 규칙이 적용된다 → anyRequest()는 반드시 맨 마지막
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/concerts/**").permitAll()
                         // Swagger: 화면(swagger-ui)과 화면이 불러오는 명세 JSON(api-docs)을 둘 다 열어야 한다
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
