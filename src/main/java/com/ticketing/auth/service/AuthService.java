@@ -7,6 +7,7 @@ import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
 import com.ticketing.global.security.JwtProvider;
 import com.ticketing.member.domain.Member;
+import com.ticketing.member.dto.MemberResponse;
 import com.ticketing.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +26,20 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final RefreshTokenRepository refreshTokenRepository;
 
+    @Transactional
+    public MemberResponse signup(String loginId, String password, String nickname) {
+        boolean hasId = memberRepository.existsByLoginId(loginId);
+        if (hasId) {
+            throw new BusinessException(ErrorCode.USER_DUPLICATE_ID, "user_ID" + loginId);
+        }
+
+        String encodePassword = passwordEncoder.encode(password);
+
+        Member member = new Member(loginId, encodePassword, nickname);
+        Member savedMember = memberRepository.save(member);
+
+        return MemberResponse.from(savedMember);
+    }
 
     @Transactional
     public LoginResult login(String loginId, String password) {

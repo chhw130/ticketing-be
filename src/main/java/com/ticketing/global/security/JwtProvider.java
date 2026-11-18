@@ -41,6 +41,11 @@ public class JwtProvider {
         return createToken(memberId, TokenType.REFRESH, refreshValidity);
     }
 
+    // 쿠키 maxAge를 토큰 수명과 맞추는 데 쓴다
+    public Duration getAccessValidity() {
+        return accessValidity;
+    }
+
     public Duration getRefreshValidity() {
         return refreshValidity;
     }
