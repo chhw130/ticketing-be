@@ -52,7 +52,7 @@ public class AuthService {
         }
 
         String accessToken = jwtProvider.createAccessToken(member.getId());
-        String refreshToken = jwtProvider.createRefreshToken(member.getId());
+        String refreshToken = jwtProvider.createRefreshToken();
 
         saveRefreshToken(member, refreshToken);
 
@@ -64,10 +64,7 @@ public class AuthService {
 
         refreshTokenRepository.findByMemberId(member.getId())
                 .ifPresentOrElse(
-                        refreshToken -> {
-                            refreshToken.rotate(token, expireAt);
-                            refreshTokenRepository.save(refreshToken);
-                        },
+                        refreshToken -> refreshToken.rotate(token, expireAt),
                         () -> refreshTokenRepository.save(new RefreshToken(member, token, expireAt))
                 );
     }

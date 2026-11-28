@@ -10,8 +10,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
-
-import java.util.Arrays;
+import org.springframework.web.util.WebUtils;
 
 /**
  * Spring Security 필터 체인 설정. 이 Bean이 있으면 Spring은 기본 설정(전부 로그인 필요, /login 폼) 대신 이걸 쓴다.
@@ -43,7 +42,7 @@ public class SecurityConfig {
 
                 // JWT 인증 (Spring 공식 지원). Spring의 JWT 필터가 요청마다:
                 //   1. bearerTokenResolver로 토큰을 꺼내고 (없으면 익명으로 통과 → 경로 규칙이 막을지 정한다)
-                //   2. JwtDecoder Bean(JwtConfig)으로 서명·만료·type을 검사해서
+                //   2. JwtDecoder Bean(JwtConfig)으로 서명·만료를 검사해서
                 //   3. 통과하면 "회원 N번"으로 SecurityContext에 등록, 실패하면 entryPoint로 401
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(Customizer.withDefaults())
@@ -58,16 +57,9 @@ public class SecurityConfig {
     // 기본은 Authorization: Bearer 헤더에서 읽는다. 우리는 HttpOnly 쿠키로 주고받으므로 쿠키에서 읽게 바꾼다
     private BearerTokenResolver cookieTokenResolver() {
         return request -> {
-            Cookie[] cookies = request.getCookies(); // 쿠키가 하나도 없으면 빈 배열이 아니라 null
-            if (cookies == null) {
-                return null;
-            }
-            return Arrays.stream(cookies)
-                    .filter(c -> ACCESS_TOKEN_COOKIE.equals(c.getName()))
-                    .map(Cookie::getValue)
-                    .filter(value -> !value.isBlank()) // 빈 값(accessToken=)은 토큰 없음으로 본다
-                    .findFirst()
-                    .orElse(null);
+            Cookie cookie = WebUtils.getCookie(request, ACCESS_TOKEN_COOKIE); // 쿠키가 없으면 null
+            // 빈 값(accessToken=)도 토큰 없음으로 본다. 그대로 넘기면 "잘못된 토큰"으로 401이 난다
+            return (cookie == null || cookie.getValue().isBlank()) ? null : cookie.getValue();
         };
     }
 }
