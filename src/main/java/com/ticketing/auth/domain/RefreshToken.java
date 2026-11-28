@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
  * 4단계에서 Redis로 옮길 예정
  */
 @Entity
+@Table(indexes = @Index(name = "uk_refresh_token_token", columnList = "token", unique = true))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RefreshToken {
@@ -37,7 +38,7 @@ public class RefreshToken {
         this.token = token;
         this.expireAt = expireAt;
     }
-    
+
     public void rotate(String newToken, LocalDateTime newExpireAt) {
         this.token = newToken;
         this.expireAt = newExpireAt;

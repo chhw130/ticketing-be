@@ -3,6 +3,7 @@ package com.ticketing.auth.controller;
 import com.ticketing.auth.dto.LoginRequest;
 import com.ticketing.auth.dto.LoginResult;
 import com.ticketing.auth.dto.SignUpRequest;
+import com.ticketing.auth.dto.TokenResult;
 import com.ticketing.auth.service.AuthService;
 import com.ticketing.global.common.ApiResult;
 import com.ticketing.global.security.JwtProvider;
@@ -16,10 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 
@@ -46,7 +44,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResult<Void>> login(@Valid @RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<ApiResult<MemberResponse>> login(@Valid @RequestBody LoginRequest loginRequest) {
         LoginResult loginResult = authService.login(loginRequest.loginId(), loginRequest.password());
 
         ResponseCookie accessCookie = tokenCookie(ACCESS_TOKEN_COOKIE, loginResult.accessToken(), "/", jwtProvider.getAccessValidity());
@@ -55,7 +53,21 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK)
                 .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
-                .body(ApiResult.of("로그인 성공", null)); // 토큰은 쿠키로만 보낸다. body에 넣으면 JS가 읽을 수 있어 HttpOnly의 의미가 없어진다
+                .body(ApiResult.of("로그인 성공", loginResult.member())); // 토큰은 쿠키로만 보낸다
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResult<Void>> rotateRefreshToken(
+            @CookieValue(name = REFRESH_TOKEN_COOKIE, required = true) String refreshToken) {
+        TokenResult tokenResult = authService.refresh(refreshToken);
+
+        ResponseCookie newAccessToken = tokenCookie(ACCESS_TOKEN_COOKIE, tokenResult.accessToken(), "/", jwtProvider.getAccessValidity());
+        ResponseCookie newRefreshToken = tokenCookie(REFRESH_TOKEN_COOKIE, tokenResult.refreshToken(), "/api/auth", jwtProvider.getRefreshValidity());
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .header(HttpHeaders.SET_COOKIE, newAccessToken.toString())
+                .header(HttpHeaders.SET_COOKIE, newRefreshToken.toString())
+                .body(ApiResult.of("refresh", null));
     }
 
     // 토큰 쿠키 공통 설정. 재발급 API에서도 같은 설정으로 다시 굽게 된다

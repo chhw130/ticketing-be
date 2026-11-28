@@ -2,6 +2,7 @@ package com.ticketing.auth.service;
 
 import com.ticketing.auth.domain.RefreshToken;
 import com.ticketing.auth.dto.LoginResult;
+import com.ticketing.auth.dto.TokenResult;
 import com.ticketing.auth.repository.RefreshTokenRepository;
 import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
@@ -46,7 +47,6 @@ public class AuthService {
         Member member = memberRepository.findByLoginId(loginId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOTFOUND));
 
-        // 두 번째 인자는 가입 때 저장한 DB 해시 (matches가 그 안의 salt로 입력값을 다시 해시해서 비교)
         if (!passwordEncoder.matches(password, member.getPassword())) {
             throw new BusinessException(ErrorCode.USER_NOTFOUND);
         }
@@ -56,7 +56,24 @@ public class AuthService {
 
         saveRefreshToken(member, refreshToken);
 
-        return new LoginResult(accessToken, refreshToken);
+        return new LoginResult(accessToken, refreshToken, MemberResponse.from(member));
+    }
+
+    @Transactional
+    public TokenResult refresh(String token) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(token)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
+
+        if (refreshToken.getExpireAt().isBefore(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+
+        String newAccessToken = jwtProvider.createAccessToken(refreshToken.getMember().getId());
+        String newRefreshToken = jwtProvider.createRefreshToken();
+
+        refreshToken.rotate(newRefreshToken, LocalDateTime.now().plus(jwtProvider.getRefreshValidity()));
+
+        return new TokenResult(newAccessToken, newRefreshToken);
     }
 
     private void saveRefreshToken(Member member, String token) {
