@@ -18,6 +18,7 @@ public enum ErrorCode {
     //회원
     USER_DUPLICATE_ID(HttpStatus.CONFLICT, "이미 존재하는 ID입니다."),
     USER_NOTFOUND(HttpStatus.UNAUTHORIZED, "ID와 비밀번호가 일치하지 않습니다."),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
 
     // 공통
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력값이 올바르지 않습니다."),

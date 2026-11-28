@@ -1,47 +1,45 @@
 package com.ticketing.global.security;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
+import com.ticketing.global.config.JwtConfig;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKey;
 import java.time.Duration;
-import java.util.Date;
+import java.time.Instant;
 
+/**
+ * 토큰 발급 담당. 실제 서명은 Spring의 JwtEncoder가 하고, 여기서는 "무엇을 담을지"만 정한다.
+ * 검증은 여기서 하지 않는다 → Spring의 JWT 필터가 JwtDecoder(JwtConfig)로 한다.
+ */
 @Component
 public class JwtProvider {
 
-    // 토큰 종류. 페이로드의 "type"에 넣는다.
-    public enum TokenType {ACCESS, REFRESH}
-
-    private static final String TYPE_CLAIM = "type";
-
-    private final SecretKey key;
+    private final JwtEncoder jwtEncoder;
     private final Duration accessValidity;
     private final Duration refreshValidity;
 
-    public JwtProvider(@Value("${jwt.secret}") String secret,
+    public JwtProvider(JwtEncoder jwtEncoder,
                        @Value("${jwt.access-token-validity}") Duration accessValidity,     // "30m" → Duration 자동 변환
                        @Value("${jwt.refresh-token-validity}") Duration refreshValidity) { // "6h"
-        // Base64 문자열 → 서명용 키 객체. 32바이트(256비트)보다 짧으면 여기서 예외가 난다
-        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        this.jwtEncoder = jwtEncoder;
         this.accessValidity = accessValidity;
         this.refreshValidity = refreshValidity;
     }
 
     public String createAccessToken(Long memberId) {
-        return createToken(memberId, TokenType.ACCESS, accessValidity);
+        return createToken(memberId, JwtConfig.TYPE_ACCESS, accessValidity);
     }
 
     public String createRefreshToken(Long memberId) {
-        return createToken(memberId, TokenType.REFRESH, refreshValidity);
+        return createToken(memberId, JwtConfig.TYPE_REFRESH, refreshValidity);
     }
 
-    // 쿠키 maxAge를 토큰 수명과 맞추는 데 쓴다
+    // 쿠키 maxAge를 토큰 수명과 맞추는 데 쓴다 → 토큰이 만료되면 브라우저도 쿠키를 버린다
     public Duration getAccessValidity() {
         return accessValidity;
     }
@@ -50,30 +48,19 @@ public class JwtProvider {
         return refreshValidity;
     }
 
-    public Long getMemberId(String token, TokenType expectedType) {
-        Claims claims = Jwts.parser()
-                .verifyWith(key)
-                .build()
-                .parseSignedClaims(token) // 서명과 만료를 여기서 검사한다
-                .getPayload();
+    private String createToken(Long memberId, String type, Duration validity) {
+        Instant now = Instant.now();
 
-        String type = claims.get(TYPE_CLAIM, String.class);
-        if (!expectedType.name().equals(type)) {
-            throw new JwtException("토큰 종류가 다릅니다. expected=" + expectedType + ", actual=" + type);
-        }
-        return Long.valueOf(claims.getSubject());
-    }
-
-    private String createToken(Long memberId, TokenType type, Duration validity) {
-        Date now = new Date();
-        Date expiresAt = new Date(now.getTime() + validity.toMillis());
-
-        return Jwts.builder()
+        JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(String.valueOf(memberId)) // sub: 누구의 토큰인가 (문자열만 받는다)
-                .claim(TYPE_CLAIM, type.name())
+                .claim(JwtConfig.TYPE_CLAIM, type)
                 .issuedAt(now)
-                .expiration(expiresAt)
-                .signWith(key)                     // 키 길이를 보고 HS256을 고른다
-                .compact();                        // "xxx.yyy.zzz" 문자열로
+                .expiresAt(now.plus(validity))
+                .build();
+
+        // 알고리즘을 꼭 적어야 한다. 안 적으면 기본값 RS256(공개키 방식)으로 서명하려다 실패한다
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 }
