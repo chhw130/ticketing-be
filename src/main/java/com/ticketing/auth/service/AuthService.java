@@ -23,9 +23,10 @@ import java.time.LocalDateTime;
 public class AuthService {
 
     private final MemberRepository memberRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
-    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
     public MemberResponse signup(String loginId, String password, String nickname) {
@@ -74,6 +75,11 @@ public class AuthService {
         refreshToken.rotate(newRefreshToken, LocalDateTime.now().plus(jwtProvider.getRefreshValidity()));
 
         return new TokenResult(newAccessToken, newRefreshToken);
+    }
+
+    @Transactional
+    public void logout(String token) {
+        refreshTokenRepository.deleteByToken(token);
     }
 
     private void saveRefreshToken(Member member, String token) {
