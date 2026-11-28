@@ -12,6 +12,5 @@ public class HashEncodeConfig {
         return new BCryptPasswordEncoder();
     }
 
-
 }
 

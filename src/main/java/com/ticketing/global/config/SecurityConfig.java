@@ -4,12 +4,12 @@ import com.ticketing.global.security.JwtAuthenticationEntryPoint;
 import jakarta.servlet.http.Cookie;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.util.WebUtils;
 
 /**
@@ -18,7 +18,6 @@ import org.springframework.web.util.WebUtils;
 @Configuration
 public class SecurityConfig {
 
-    // AuthController가 굽는 쿠키 이름과 같아야 한다
     private static final String ACCESS_TOKEN_COOKIE = "accessToken";
 
     @Bean
@@ -51,6 +50,7 @@ public class SecurityConfig {
 
                 // 토큰 없이 로그인 필요 경로에 왔을 때도 같은 401 + ErrorResponse JSON
                 .exceptionHandling(e -> e.authenticationEntryPoint(authenticationEntryPoint));
+
         return http.build();
     }
 

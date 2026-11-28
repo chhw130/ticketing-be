@@ -52,7 +52,6 @@ public class JwtProvider {
         return UUID.randomUUID().toString();
     }
 
-    // 쿠키 maxAge(와 리프레시 토큰의 DB expireAt)를 토큰 수명과 맞추는 데 쓴다 → 토큰이 만료되면 브라우저도 쿠키를 버린다
     public Duration getAccessValidity() {
         return accessValidity;
     }
