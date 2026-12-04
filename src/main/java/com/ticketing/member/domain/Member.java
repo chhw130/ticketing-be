@@ -17,12 +17,6 @@ public class Member {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = true, unique = true, length = 20)
-    private String loginId;
-
-    @Column(nullable = true, length = 60)
-    private String password;
-
     @Column(nullable = false, length = 15)
     private String nickname;
 
@@ -33,15 +27,9 @@ public class Member {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    public Member(String nickname) {
+    // 로그인 기능은 아직 없다(2026-12-04 제거). 사람/봇 구분은 isBot으로만 한다
+    public Member(String nickname, boolean isBot) {
         this.nickname = nickname;
-        this.isBot = true;
-    }
-
-    public Member(String loginId, String password, String nickname) {
-        this.loginId = loginId;
-        this.password = password;
-        this.nickname = nickname;
-        this.isBot = false;
+        this.isBot = isBot;
     }
 }

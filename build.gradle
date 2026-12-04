@@ -31,10 +31,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
-//	implementation 'org.springframework.security:spring-security-crypto'
-    implementation 'org.springframework.boot:spring-boot-starter-security'
-    // (Boot 4에서 spring-boot-starter-oauth2-resource-server는 deprecated, 이 이름을 쓴다)
-    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
     runtimeOnly 'com.mysql:mysql-connector-j'
 
     // API 문서 자동 생성 (Swagger UI: http://localhost:8080/swagger-ui.html)

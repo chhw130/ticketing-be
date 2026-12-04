@@ -23,11 +23,3 @@ logging:
     # 실행되는 SQL을 콘솔에 찍는다. 1단계 N+1 확인에 쓴다
     org.hibernate.SQL: debug
     org.hibernate.orm.jdbc.bind: trace
-
-# JWT 설정 (JwtProvider가 읽는다)
-jwt:
-  # HS256 서명용 비밀키 (Base64, 32바이트 이상). 운영에서는 환경 변수 JWT_SECRET으로 바꿔 넣는다
-  secret: ${JWT_SECRET:GQ3onJPPdbZYBKu8e52p2tRi5kFdkII+A+QkfJhQEtM=}
-  # 액세스 토큰 30분, 리프레시 토큰 6시간
-  access-token-validity: 30m
-  refresh-token-validity: 6h

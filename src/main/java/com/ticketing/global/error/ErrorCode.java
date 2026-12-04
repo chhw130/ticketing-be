@@ -15,12 +15,6 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum ErrorCode {
 
-    //회원
-    USER_DUPLICATE_ID(HttpStatus.CONFLICT, "이미 존재하는 ID입니다."),
-    USER_NOTFOUND(HttpStatus.UNAUTHORIZED, "ID와 비밀번호가 일치하지 않습니다."),
-    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
-    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요."),
-
     // 공통
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력값이 올바르지 않습니다."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 주소를 찾을 수 없습니다."),

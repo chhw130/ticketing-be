@@ -11,7 +11,6 @@ import com.ticketing.reservation.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +31,6 @@ public class SampleDataInitializer implements ApplicationRunner {
     private final SeatRepository seatRepository;
     private final MemberRepository memberRepository;
     private final ReservationRepository reservationRepository;
-    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional // 전부 한 트랜잭션으로 묶어서, 중간에 실패하면 반쯤 들어간 데이터가 남지 않게 한다
@@ -41,7 +39,6 @@ public class SampleDataInitializer implements ApplicationRunner {
         List<Schedule> schedules = initSchedulesAndSeats(concerts);
         List<Member> members = initMembers();
         initReservations(schedules, members);
-        initTestUsers();
     }
 
     private List<Concert> initConcerts() {
@@ -114,25 +111,13 @@ public class SampleDataInitializer implements ApplicationRunner {
             return memberRepository.findAll();
         }
         List<Member> members = new ArrayList<>();
-        // 로그인하지 않는 회원 생성자라 is_bot = true로 저장된다. 로그인할 사람 회원은 가입 API로 만든다
-        members.add(new Member("테스터"));
+        // 사람 회원 2명 + 봇 5명. 로그인이 없으니 2단계에서는 X-User-Id 헤더에 회원 id를 넣어 누구인지 알린다
+        members.add(new Member("테스터1", false));
+        members.add(new Member("테스터2", false));
         for (int i = 1; i <= 5; i++) {
-            members.add(new Member("봇" + i));
+            members.add(new Member("봇" + i, true));
         }
         return memberRepository.saveAll(members);
-    }
-
-    /**
-     * TODO: 배포 전에 @Profile("local") 등으로 개발 환경에서만 돌게 막기 (운영에 테스트 계정이 생기면 안 된다)
-     */
-    private void initTestUsers() {
-        for (String loginId : List.of("test1", "test2")) {
-            if (memberRepository.existsByLoginId(loginId)) {
-                continue; // 이미 있으면 건너뛴다 → 앱을 여러 번 재시작해도 중복으로 생기지 않는다
-            }
-            // 가입 API와 똑같이 해시해서 저장해야 로그인할 때 matches()가 통과한다
-            memberRepository.save(new Member(loginId, passwordEncoder.encode("password1234"), loginId));
-        }
     }
 
     /**
