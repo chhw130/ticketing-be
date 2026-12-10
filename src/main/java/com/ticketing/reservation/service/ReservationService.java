@@ -14,6 +14,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -30,6 +32,11 @@ public class ReservationService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.SEAT_NOT_FOUND, "id=" + seatId));
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND, "id=" + memberId));
+
+        // 프론트 버튼이 막혀 있어도 API를 직접 부를 수 있으니 서버 시계로 다시 확인한다. 봇도 같은 검사를 거친다
+        if (!seat.getSchedule().isOpen(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.TICKET_NOT_OPEN);
+        }
 
         // 같은 좌석은 락 덕분에 한 명씩 들어오므로, 앞사람이 예매했으면 여기서 걸린다
         if (reservationRepository.existsBySeatIdAndStatusNot(seatId, ReserveStatus.CANCELED)) {

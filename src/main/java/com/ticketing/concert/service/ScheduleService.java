@@ -32,7 +32,7 @@ public class ScheduleService {
         if (!concertRepository.existsById(concertId)) {
             throw new BusinessException(ErrorCode.CONCERT_NOT_FOUND, "id=" + concertId);
         }
-        return scheduleRepository.findByConcertIdOrderByStartAtAsc(concertId).stream()
+        return scheduleRepository.findByConcertIdAndPracticeFalseOrderByStartAtAsc(concertId).stream()
                 .map(ScheduleResponse::from)
                 .toList();
     }
