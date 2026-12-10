@@ -10,6 +10,7 @@ import com.ticketing.reservation.domain.Reservation;
 import com.ticketing.reservation.domain.ReserveStatus;
 import com.ticketing.reservation.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +23,6 @@ public class ReservationService {
     private final SeatRepository seatRepository;
     private final ReservationRepository reservationRepository;
 
-    // TODO: 동시 요청 시 중복 예매 가능. 락 또는 UNIQUE 적용 필요
     @Transactional
     public Long reserve(Long memberId, Long seatId) {
         Member member = memberRepository.findById(memberId)
@@ -30,12 +30,18 @@ public class ReservationService {
         Seat seat = seatRepository.findById(seatId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.SEAT_NOT_FOUND, "id=" + seatId));
 
+        // 이미 팔린 좌석을 빠르게 거절한다. 동시에 들어온 요청은 여기서 다 같이 통과할 수 있다
         if (reservationRepository.existsBySeatIdAndStatusNot(seatId, ReserveStatus.CANCELED)) {
             throw new BusinessException(ErrorCode.SEAT_ALREADY_RESERVED, "seatId=" + seatId);
         }
 
         Reservation reservation = new Reservation(member, seat, seat.getSchedule());
 
-        return reservationRepository.save(reservation).getId();
+        try {
+            // 동시에 통과한 요청은 DB의 UNIQUE 제약이 한 건만 남기고 막는다
+            return reservationRepository.saveAndFlush(reservation).getId();
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.SEAT_ALREADY_RESERVED, "seatId=" + seatId);
+        }
     }
 }
