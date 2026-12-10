@@ -1,5 +1,6 @@
 package com.ticketing.reservation.service;
 
+import com.ticketing.TestcontainersConfig;
 import com.ticketing.concert.domain.Concert;
 import com.ticketing.concert.domain.Genre;
 import com.ticketing.concert.domain.Schedule;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@Import(TestcontainersConfig.class)
 class SeatStatusServiceTest {
 
 	@Autowired SeatStatusService seatStatusService;

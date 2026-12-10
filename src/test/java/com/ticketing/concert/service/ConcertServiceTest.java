@@ -1,5 +1,6 @@
 package com.ticketing.concert.service;
 
+import com.ticketing.TestcontainersConfig;
 import com.ticketing.concert.domain.Genre;
 import com.ticketing.concert.dto.ConcertCreateRequest;
 import com.ticketing.concert.dto.ConcertResponse;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -19,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
+@Import(TestcontainersConfig.class)
 class ConcertServiceTest {
 
 	@Autowired
