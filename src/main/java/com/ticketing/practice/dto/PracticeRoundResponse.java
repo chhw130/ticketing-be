@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 public record PracticeRoundResponse(
         Long id,
-        Long scheduleId, // 새로 만든 연습용 회차. 프론트는 /schedules/{scheduleId}로 이동한다
+        Long scheduleId, // 원본이 아닌 새로 만든 연습용 회차
         LocalDateTime ticketOpenAt,
         int botCount
 ) {

@@ -10,8 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 연습 한 판. 시작할 때마다 새 회차(빈 좌석)를 만들어 연결한다.
- * 오픈 시각은 회차의 ticketOpenAt에 있어서 여기에 또 저장하지 않는다 (같은 값을 두 곳에 두면 어긋날 수 있다)
+ * 연습 한 판. 연습마다 전용 회차를 새로 만들어 연결하며, 오픈 시각은 {@link Schedule#getTicketOpenAt()}을 따른다.
  */
 @Getter
 @Entity
@@ -22,7 +21,6 @@ public class PracticeRound {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 연습 한 판에 회차 하나 (1:1). @OneToOne은 schedule_id에 UNIQUE도 걸어 준다
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "schedule_id", nullable = false)
     private Schedule schedule;

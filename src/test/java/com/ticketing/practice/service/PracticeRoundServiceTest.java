@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Import(TestcontainersConfig.class)
-@Transactional // 스레드가 하나라 테스트가 끝나면 자동 롤백된다
+@Transactional
 class PracticeRoundServiceTest {
 
     @Autowired

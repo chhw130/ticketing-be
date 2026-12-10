@@ -41,7 +41,7 @@ public class Schedule {
 	@Column(nullable = false)
 	private LocalDateTime ticketOpenAt;
 
-	// 연습할 때마다 만들어지는 회차인가. 공연 상세의 회차 목록에서 숨기려고 구분한다
+	// 연습용 회차는 공연의 회차 목록에 노출하지 않는다
 	@Column(nullable = false)
 	private boolean practice;
 
@@ -51,7 +51,6 @@ public class Schedule {
 		this.ticketOpenAt = ticketOpenAt;
 	}
 
-	// 같은 공연·시각으로, 예매 오픈 시각만 다른 연습용 회차를 만든다
 	public static Schedule practiceOf(Schedule source, LocalDateTime ticketOpenAt) {
 		Schedule schedule = new Schedule(source.concert, source.startAt, ticketOpenAt);
 		schedule.practice = true;
