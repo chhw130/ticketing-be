@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -29,7 +28,7 @@ import java.util.stream.IntStream;
 @Transactional(readOnly = true)
 public class PracticeRoundService {
 
-    private static final Duration OPEN_DELAY = Duration.ofSeconds(30);
+    private static final Duration DEFAULT_OPEN_DELAY = Duration.ofSeconds(30);
     private static final int HISTORY_SIZE = 20;
 
     private final ScheduleRepository scheduleRepository;
@@ -39,12 +38,12 @@ public class PracticeRoundService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public PracticeRoundResponse start(Long sourceScheduleId, int botCount) {
+    public PracticeRoundResponse start(Long sourceScheduleId, int botCount, LocalDateTime openAt) {
         Schedule source = scheduleRepository.findById(sourceScheduleId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.SCHEDULE_NOT_FOUND, "id=" + sourceScheduleId));
 
         Schedule schedule = scheduleRepository.save(
-                Schedule.practiceOf(source, LocalDateTime.now().plus(OPEN_DELAY)));
+                Schedule.practiceOf(source, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
         List<Seat> seats = seatRepository.findByScheduleIdOrderBySeatNumberAsc(sourceScheduleId).stream()
                 .map(seat -> new Seat(schedule, seat.getSeatNumber(), seat.getSeatGrade(), seat.getPrice()))
@@ -59,26 +58,40 @@ public class PracticeRoundService {
         return PracticeRoundResponse.from(round);
     }
 
+    public List<PracticeStartedEvent> findUpcoming() {
+        return practiceRoundRepository.findByScheduleTicketOpenAtAfter(LocalDateTime.now()).stream()
+                .map(round -> new PracticeStartedEvent(
+                        round.getSchedule().getId(),
+                        round.getSchedule().getTicketOpenAt(),
+                        findBotIds(round.getBotCount())))
+                .toList();
+    }
+
     public PracticeResultResponse findResult(Long memberId, Long id) {
         return practiceRoundRepository.findResults(memberId, id, Limit.of(1)).stream()
                 .findFirst()
-                .map(PracticeResultResponse::from)
+                .map(row -> PracticeResultResponse.of(row, LocalDateTime.now()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.PRACTICE_ROUND_NOT_FOUND, "id=" + id));
     }
 
     public List<PracticeResultResponse> findRecentResults(Long memberId) {
         return practiceRoundRepository.findResults(memberId, null, Limit.of(HISTORY_SIZE)).stream()
-                .map(PracticeResultResponse::from)
+                .map(row -> PracticeResultResponse.of(row, LocalDateTime.now()))
                 .toList();
     }
 
     // 봇 회원은 연습마다 재사용하고 부족한 수만 새로 만든다
     private List<Long> prepareBots(int botCount) {
-        List<Member> bots = new ArrayList<>(memberRepository.findByIsBotTrueOrderByIdAsc(Limit.of(botCount)));
-        List<Member> newBots = IntStream.rangeClosed(bots.size() + 1, botCount)
+        List<Member> newBots = IntStream.rangeClosed(findBotIds(botCount).size() + 1, botCount)
                 .mapToObj(i -> new Member("봇" + i, true))
                 .toList();
-        bots.addAll(memberRepository.saveAll(newBots));
-        return bots.stream().map(Member::getId).toList();
+        memberRepository.saveAll(newBots);
+        return findBotIds(botCount);
+    }
+
+    private List<Long> findBotIds(int botCount) {
+        return memberRepository.findByIsBotTrueOrderByIdAsc(Limit.of(botCount)).stream()
+                .map(Member::getId)
+                .toList();
     }
 }

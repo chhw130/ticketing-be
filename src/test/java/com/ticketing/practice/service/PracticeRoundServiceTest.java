@@ -30,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,7 +80,7 @@ class PracticeRoundServiceTest {
     void 원본이_팔렸어도_같은_구성의_빈_좌석으로_시작한다() {
         reservationService.reserve(member.getId(), sourceSeat.getId());
 
-        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10);
+        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, null);
 
         ScheduleSeatsResponse seats = seatStatusService.findSeats(round.scheduleId());
         assertThat(round.scheduleId()).isNotEqualTo(source.getId());
@@ -90,7 +92,7 @@ class PracticeRoundServiceTest {
 
     @Test
     void 시작_직후에는_아직_예매할_수_없다() {
-        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10);
+        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, null);
         Long seatId = seatStatusService.findSeats(round.scheduleId()).seats().getFirst().seatId();
 
         assertThat(round.ticketOpenAt()).isAfter(LocalDateTime.now());
@@ -102,7 +104,7 @@ class PracticeRoundServiceTest {
 
     @Test
     void 연습용_회차는_공연의_회차_목록에_안_나온다() {
-        practiceRoundService.start(source.getId(), 10);
+        practiceRoundService.start(source.getId(), 10, null);
 
         assertThat(scheduleService.findByConcertId(concert.getId()))
                 .extracting(ScheduleResponse::id)
@@ -111,7 +113,7 @@ class PracticeRoundServiceTest {
 
     @Test
     void 없는_회차로는_시작할_수_없다() {
-        assertThatThrownBy(() -> practiceRoundService.start(Long.MAX_VALUE, 10))
+        assertThatThrownBy(() -> practiceRoundService.start(Long.MAX_VALUE, 10, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
@@ -165,6 +167,30 @@ class PracticeRoundServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.PRACTICE_ROUND_NOT_FOUND);
+    }
+
+    @Test
+    void 정한_시각에_열리고_그전에는_예정_상태다() {
+        LocalDateTime openAt = LocalDateTime.now().plusHours(3).truncatedTo(ChronoUnit.MINUTES);
+
+        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, openAt);
+
+        assertThat(round.ticketOpenAt()).isEqualTo(openAt);
+        assertThat(practiceRoundService.findResult(member.getId(), round.id()).status())
+                .isEqualTo(PracticeResultStatus.SCHEDULED);
+    }
+
+    @Test
+    void 아직_열리지_않은_연습만_봇을_다시_예약한다() {
+        PracticeRound opened = savedOpenedRound();
+        PracticeRoundResponse upcoming = practiceRoundService.start(source.getId(), 10, LocalDateTime.now().plusHours(1));
+
+        List<PracticeStartedEvent> events = practiceRoundService.findUpcoming();
+
+        assertThat(events).extracting(PracticeStartedEvent::scheduleId)
+                .contains(upcoming.scheduleId())
+                .doesNotContain(opened.getSchedule().getId());
+        assertThat(events.getFirst().botIds()).hasSize(10).doesNotHaveDuplicates();
     }
 
     private PracticeRound savedOpenedRound() {

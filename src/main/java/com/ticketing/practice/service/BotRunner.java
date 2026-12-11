@@ -8,6 +8,8 @@ import com.ticketing.reservation.service.ReservationService;
 import com.ticketing.reservation.service.SeatStatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -32,8 +34,15 @@ public class BotRunner {
     private static final int MAX_REACTION_MS = 1500;
 
     private final TaskScheduler taskScheduler;
+    private final PracticeRoundService practiceRoundService;
     private final SeatStatusService seatStatusService;
     private final ReservationService reservationService;
+
+    // 예약은 메모리에만 있으므로, 서버가 다시 뜨면 아직 열리지 않은 연습의 봇을 다시 예약한다
+    @EventListener(ApplicationReadyEvent.class)
+    public void rescheduleUpcoming() {
+        practiceRoundService.findUpcoming().forEach(this::scheduleBots);
+    }
 
     // 커밋 이후에만 예약해서, 롤백된 연습에는 봇이 출발하지 않는다
     @TransactionalEventListener

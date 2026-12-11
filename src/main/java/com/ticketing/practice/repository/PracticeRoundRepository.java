@@ -2,13 +2,18 @@ package com.ticketing.practice.repository;
 
 import com.ticketing.practice.domain.PracticeRound;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface PracticeRoundRepository extends JpaRepository<PracticeRound, Long> {
+
+    @EntityGraph(attributePaths = "schedule")
+    List<PracticeRound> findByScheduleTicketOpenAtAfter(LocalDateTime now);
 
     // 한 연습에서 여러 좌석을 예매했으면 첫 예매를 결과로 본다
     @Query("""

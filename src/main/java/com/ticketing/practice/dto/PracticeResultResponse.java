@@ -25,7 +25,7 @@ public record PracticeResultResponse(
     public record ReservedSeat(SeatGrade grade, Integer seatNumber, Long price, long elapsedMs, Long order) {
     }
 
-    public static PracticeResultResponse from(PracticeResultRow row) {
+    public static PracticeResultResponse of(PracticeResultRow row, LocalDateTime now) {
         return new PracticeResultResponse(
                 row.id(),
                 row.scheduleId(),
@@ -33,7 +33,7 @@ public record PracticeResultResponse(
                 row.concertTitle(),
                 row.botCount(),
                 row.ticketOpenAt(),
-                statusOf(row),
+                statusOf(row, now),
                 row.totalSeats(),
                 row.reservedAt() == null ? null : new ReservedSeat(
                         row.seatGrade(),
@@ -45,8 +45,9 @@ public record PracticeResultResponse(
         );
     }
 
-    private static PracticeResultStatus statusOf(PracticeResultRow row) {
+    private static PracticeResultStatus statusOf(PracticeResultRow row, LocalDateTime now) {
         if (row.reservedAt() != null) return PracticeResultStatus.SUCCESS;
+        if (now.isBefore(row.ticketOpenAt())) return PracticeResultStatus.SCHEDULED;
         return row.soldCount() >= row.totalSeats() ? PracticeResultStatus.FAILED : PracticeResultStatus.IN_PROGRESS;
     }
 }
