@@ -56,6 +56,10 @@ public class SeatStatusService {
 				schedule, LocalDateTime.now(), reservationRepository.findSectionStatuses(scheduleId));
 	}
 
+	public boolean isSoldOut(Long scheduleId) {
+		return findFirstAvailable(scheduleId, 1).isEmpty();
+	}
+
 	/** 임의의 좌석 번호부터 훑어 처음 만나는 빈 좌석을 고른다. 전체 빈 좌석을 읽지 않기 위해서다. */
 	public Optional<Long> findRandomAvailableSeatId(Long scheduleId) {
 		int seatCount = seatRepository.countByScheduleId(scheduleId);

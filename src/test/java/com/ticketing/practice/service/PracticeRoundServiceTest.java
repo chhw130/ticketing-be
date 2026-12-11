@@ -16,6 +16,7 @@ import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeResultStatus;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
+import com.ticketing.queue.service.QueueEnteredEvent;
 import com.ticketing.reservation.dto.SeatStatusResponse;
 import com.ticketing.reservation.dto.SectionStatusResponse;
 import com.ticketing.reservation.service.ReservationService;
@@ -136,6 +137,20 @@ class PracticeRoundServiceTest {
     }
 
     @Test
+    void 처음_줄_선_순번과_시각만_결과에_남는다() {
+        PracticeRound round = savedOpenedRound();
+        Long scheduleId = round.getSchedule().getId();
+        LocalDateTime openAt = round.getSchedule().getTicketOpenAt();
+
+        practiceRoundService.recordQueueEntry(new QueueEnteredEvent(scheduleId, member.getId(), 1204, openAt.plusNanos(800_000_000)));
+        practiceRoundService.recordQueueEntry(new QueueEnteredEvent(scheduleId, member.getId(), 4000, openAt.plusSeconds(90)));
+
+        PracticeResultResponse result = practiceRoundService.findResult(member.getId(), round.getId());
+        assertThat(result.queue().rank()).isEqualTo(1204);
+        assertThat(result.queue().elapsedMs()).isBetween(799L, 801L);
+    }
+
+    @Test
     void 자리가_남았으면_진행_중이고_예매하지_못하고_매진되면_실패다() {
         PracticeRound round = savedOpenedRound();
         Member bot = memberRepository.save(new Member("먼저온봇", true));
@@ -191,7 +206,6 @@ class PracticeRoundServiceTest {
         assertThat(events).extracting(PracticeStartedEvent::scheduleId)
                 .contains(upcoming.scheduleId())
                 .doesNotContain(opened.getSchedule().getId());
-        assertThat(events.getFirst().botIds()).hasSize(10).doesNotHaveDuplicates();
     }
 
     private PracticeRound savedOpenedRound() {

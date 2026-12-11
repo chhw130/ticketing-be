@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -70,6 +71,11 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException e) {
 		log.warn("DB 제약 위반: {}", e.getMostSpecificCause().getMessage());
 		return toResponse(ErrorCode.DATA_CONFLICT);
+	}
+
+	// SSE 연결을 브라우저가 먼저 끊은 경우. 응답을 보낼 곳이 없다
+	@ExceptionHandler(AsyncRequestNotUsableException.class)
+	public void handleDisconnected() {
 	}
 
 	// 위에서 처리하지 못한 모든 예외. 원인은 로그에만 남기고, 응답에는 내부 정보를 노출하지 않는다

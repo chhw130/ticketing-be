@@ -18,6 +18,20 @@ spring:
       hibernate:
         format_sql: true
 
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # Redis가 멈췄을 때 요청이 오래 매달리지 않게 한다 (기본 60초)
+      timeout: 2s
+      repositories:
+        enabled: false
+
+queue:
+  capacity: 100          # 동시에 입장해 있을 수 있는 인원
+  admission-ttl: 60s     # 입장 후 이 시간 안에 예매하지 않으면 자리를 비운다
+  admit-interval: 1s
+
 logging:
   level:
     # 실행되는 SQL을 콘솔에 찍는다. 1단계 N+1 확인에 쓴다

@@ -9,8 +9,11 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface PracticeRoundRepository extends JpaRepository<PracticeRound, Long> {
+
+    Optional<PracticeRound> findByScheduleId(Long scheduleId);
 
     @EntityGraph(attributePaths = "schedule")
     List<PracticeRound> findByScheduleTicketOpenAtAfter(LocalDateTime now);
@@ -18,7 +21,7 @@ public interface PracticeRoundRepository extends JpaRepository<PracticeRound, Lo
     // 한 연습에서 여러 좌석을 예매했으면 첫 예매를 결과로 본다
     @Query("""
             select new com.ticketing.practice.repository.PracticeResultRow(
-                p.id, s.id, c.id, c.title, p.botCount, s.ticketOpenAt,
+                p.id, s.id, c.id, c.title, p.botCount, s.ticketOpenAt, p.queueRank, p.queueEnteredAt,
                 seat.seatGrade, seat.sectionNo, seat.seatNumber, seat.price, r.createdAt,
                 (select count(o) from Reservation o where o.schedule = s and o.status <> CANCELED and o.id <= r.id),
                 (select count(o) from Reservation o where o.schedule = s and o.status <> CANCELED),

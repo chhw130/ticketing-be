@@ -34,6 +34,10 @@ public enum ErrorCode {
     // 연습
     PRACTICE_ROUND_NOT_FOUND(HttpStatus.NOT_FOUND, "연습을 찾을 수 없습니다."),
 
+    // 대기열
+    QUEUE_NOT_USED(HttpStatus.CONFLICT, "대기열을 쓰지 않는 회차입니다."),
+    NOT_ADMITTED(HttpStatus.FORBIDDEN, "대기열을 거쳐 입장한 뒤에 예매할 수 있습니다."),
+
     // 예매
     SEAT_NOT_FOUND(HttpStatus.NOT_FOUND, "좌석을 찾을 수 없습니다."),
     TICKET_NOT_OPEN(HttpStatus.CONFLICT, "아직 예매 오픈 전입니다."),

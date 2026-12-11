@@ -13,7 +13,9 @@ import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
 import lombok.RequiredArgsConstructor;
+import com.ticketing.queue.service.QueueEnteredEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ public class PracticeRoundService {
 
     private static final Duration DEFAULT_OPEN_DELAY = Duration.ofSeconds(30);
     private static final int HISTORY_SIZE = 20;
+    private static final int BOT_MEMBER_POOL_SIZE = 100;
 
     private final ScheduleRepository scheduleRepository;
     private final SeatBulkRepository seatBulkRepository;
@@ -45,12 +48,13 @@ public class PracticeRoundService {
         Schedule schedule = scheduleRepository.save(
                 Schedule.practiceOf(source, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
+        ensureBotMembers();
         seatBulkRepository.insertAll(PracticeSeatPlan.createSeats(schedule));
 
         PracticeRound round = practiceRoundRepository.save(new PracticeRound(schedule, botCount));
 
         eventPublisher.publishEvent(
-                new PracticeStartedEvent(schedule.getId(), schedule.getTicketOpenAt(), prepareBots(botCount)));
+                new PracticeStartedEvent(schedule.getId(), schedule.getTicketOpenAt(), botCount));
 
         return PracticeRoundResponse.from(round);
     }
@@ -60,7 +64,7 @@ public class PracticeRoundService {
                 .map(round -> new PracticeStartedEvent(
                         round.getSchedule().getId(),
                         round.getSchedule().getTicketOpenAt(),
-                        findBotIds(round.getBotCount())))
+                        round.getBotCount()))
                 .toList();
     }
 
@@ -77,18 +81,24 @@ public class PracticeRoundService {
                 .toList();
     }
 
-    // 봇 회원은 연습마다 재사용하고 부족한 수만 새로 만든다
-    private List<Long> prepareBots(int botCount) {
-        List<Member> newBots = IntStream.rangeClosed(findBotIds(botCount).size() + 1, botCount)
+    @EventListener
+    @Transactional
+    public void recordQueueEntry(QueueEnteredEvent event) {
+        practiceRoundRepository.findByScheduleId(event.scheduleId())
+                .ifPresent(round -> round.recordQueueEntry(event.arrivalOrder(), event.enteredAt()));
+    }
+
+    /** 입장한 봇이 예매할 때 쓰는 회원. 봇 수만큼 만들지 않고 정해진 인원을 돌려 쓴다. */
+    public List<Long> findBotMemberIds() {
+        return memberRepository.findByIsBotTrueOrderByIdAsc(Limit.of(BOT_MEMBER_POOL_SIZE)).stream()
+                .map(Member::getId)
+                .toList();
+    }
+
+    private void ensureBotMembers() {
+        List<Member> newBots = IntStream.rangeClosed(findBotMemberIds().size() + 1, BOT_MEMBER_POOL_SIZE)
                 .mapToObj(i -> new Member("봇" + i, true))
                 .toList();
         memberRepository.saveAll(newBots);
-        return findBotIds(botCount);
-    }
-
-    private List<Long> findBotIds(int botCount) {
-        return memberRepository.findByIsBotTrueOrderByIdAsc(Limit.of(botCount)).stream()
-                .map(Member::getId)
-                .toList();
     }
 }

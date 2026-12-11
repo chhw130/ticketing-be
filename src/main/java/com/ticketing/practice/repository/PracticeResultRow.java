@@ -12,6 +12,8 @@ public record PracticeResultRow(
         String concertTitle,
         int botCount,
         LocalDateTime ticketOpenAt,
+        Long queueRank,
+        LocalDateTime queueEnteredAt,
         SeatGrade seatGrade,
         Integer sectionNo,
         Integer seatNumber,

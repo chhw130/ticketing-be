@@ -15,8 +15,16 @@ public record PracticeResultResponse(
         LocalDateTime ticketOpenAt,
         PracticeResultStatus status,
         Long totalSeats,
+        QueueEntry queue, // 줄을 섰을 때만 있다
         ReservedSeat reserved // 예매에 성공했을 때만 있다
 ) {
+
+    /**
+     * @param rank      몇 번째로 줄을 섰는지
+     * @param elapsedMs 오픈부터 줄을 서기까지 걸린 시간 (서버 시각 기준)
+     */
+    public record QueueEntry(Long rank, long elapsedMs) {
+    }
 
     /**
      * @param elapsedMs 오픈부터 예매까지 걸린 시간 (서버 시각 기준)
@@ -36,6 +44,9 @@ public record PracticeResultResponse(
                 row.ticketOpenAt(),
                 statusOf(row, now),
                 row.totalSeats(),
+                row.queueRank() == null ? null : new QueueEntry(
+                        row.queueRank(),
+                        Duration.between(row.ticketOpenAt(), row.queueEnteredAt()).toMillis()),
                 row.reservedAt() == null ? null : new ReservedSeat(
                         row.seatGrade(),
                         row.sectionNo(),

@@ -28,6 +28,10 @@ public class PracticeRound {
     @Column(nullable = false)
     private int botCount;
 
+    // 사용자가 처음 줄을 섰을 때의 기록. 줄을 서지 않았으면 null
+    private Long queueRank;
+    private LocalDateTime queueEnteredAt;
+
     @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -35,5 +39,11 @@ public class PracticeRound {
     public PracticeRound(Schedule schedule, int botCount) {
         this.schedule = schedule;
         this.botCount = botCount;
+    }
+
+    public void recordQueueEntry(long rank, LocalDateTime enteredAt) {
+        if (this.queueRank != null) return;
+        this.queueRank = rank;
+        this.queueEnteredAt = enteredAt;
     }
 }
