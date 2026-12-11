@@ -40,7 +40,7 @@ public class QueueController {
         return ApiResult.of("조회 성공", queueService.getStatus(scheduleId, Participant.ofMember(TestMember.ID)));
     }
 
-    @Operation(summary = "대기 순번 실시간 수신 (SSE)", description = "1초마다 status 이벤트를 보낸다. 입장하거나 매진(sold-out 이벤트)되면 연결을 닫는다")
+    @Operation(summary = "대기 순번 실시간 수신 (SSE)", description = "1초마다 status 이벤트를 보낸다. 대기가 끝나면 연결을 닫는다")
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> stream(@PathVariable Long scheduleId) {
         return ResponseEntity.ok()

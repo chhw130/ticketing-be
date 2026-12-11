@@ -18,6 +18,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Timeout(20)
 class QueueStreamTest {
 
-    // 좌석이 없는 회차라 항상 매진으로 판단된다
+    // 좌석이 하나도 없는 회차
     private static final Long SCHEDULE_ID = 999_998L;
     private static final Participant ME = Participant.ofMember(TestMember.ID);
 
@@ -48,30 +49,30 @@ class QueueStreamTest {
     void 입장하면_입장_상태를_보내고_연결을_닫는다() throws Exception {
         queueService.enter(SCHEDULE_ID, ME);
 
-        List<String> lines = readUntilClosed();
+        List<String> lines = readUntilClosed(line -> {});
 
         assertThat(lines).filteredOn(line -> line.startsWith("data:")).last().asString().contains("ADMITTED");
-        assertThat(lines).noneMatch(line -> line.contains("sold-out"));
     }
 
     @Test
-    void 대기_중에_매진되면_알리고_연결을_닫는다() throws Exception {
-        queueService.enter(SCHEDULE_ID, Participant.ofBot(1));
-        queueService.enter(SCHEDULE_ID, Participant.ofBot(2));
+    void 매진된_회차도_차례가_올_때까지_기다렸다가_입장한다() throws Exception {
+        Participant ahead = Participant.ofMember(999L);
+        queueService.enter(SCHEDULE_ID, ahead);
         queueService.enter(SCHEDULE_ID, ME);
 
-        List<String> lines = readUntilClosed();
+        List<String> lines = readUntilClosed(line -> {
+            if (line.contains("WAITING")) queueService.leave(SCHEDULE_ID, ahead);
+        });
 
-        assertThat(lines).anyMatch(line -> line.contains("WAITING"));
-        assertThat(lines).contains("event:sold-out");
-        assertThat(lines).noneMatch(line -> line.contains("ADMITTED"));
+        assertThat(lines).filteredOn(line -> line.startsWith("data:")).first().asString().contains("WAITING");
+        assertThat(lines).filteredOn(line -> line.startsWith("data:")).last().asString().contains("ADMITTED");
     }
 
-    private List<String> readUntilClosed() throws Exception {
+    private List<String> readUntilClosed(Consumer<String> onLine) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + "/api/schedules/" + SCHEDULE_ID + "/queue/stream")).build();
         try (HttpClient client = HttpClient.newHttpClient()) {
-            return client.send(request, HttpResponse.BodyHandlers.ofLines()).body().toList();
+            return client.send(request, HttpResponse.BodyHandlers.ofLines()).body().peek(onLine).toList();
         }
     }
 }
