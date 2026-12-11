@@ -32,6 +32,9 @@ queue:
   admission-ttl: 60s     # 입장 후 이 시간 안에 예매하지 않으면 자리를 비운다
   admit-interval: 1s
 
+seat-hold:
+  ttl: 5m                # 좌석을 고른 뒤 이 시간 안에 예매를 확정해야 한다
+
 logging:
   level:
     # 실행되는 SQL을 콘솔에 찍는다. 1단계 N+1 확인에 쓴다

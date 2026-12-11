@@ -41,6 +41,8 @@ public enum ErrorCode {
     // 예매
     SEAT_NOT_FOUND(HttpStatus.NOT_FOUND, "좌석을 찾을 수 없습니다."),
     TICKET_NOT_OPEN(HttpStatus.CONFLICT, "아직 예매 오픈 전입니다."),
+    SEAT_ALREADY_HELD(HttpStatus.CONFLICT, "다른 사람이 먼저 선택한 좌석입니다."),
+    SEAT_HOLD_EXPIRED(HttpStatus.CONFLICT, "좌석을 잡아 둔 시간이 끝났습니다. 좌석을 다시 선택해 주세요."),
     SEAT_ALREADY_RESERVED(HttpStatus.CONFLICT, "이미 예매된 좌석입니다."),
     RESERVATION_ALREADY_CANCELED(HttpStatus.CONFLICT, "이미 취소된 예매입니다.");
 

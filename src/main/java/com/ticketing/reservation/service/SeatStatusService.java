@@ -32,6 +32,7 @@ public class SeatStatusService {
 	private final ScheduleRepository scheduleRepository;
 	private final SeatRepository seatRepository;
 	private final ReservationRepository reservationRepository;
+	private final SeatHoldService seatHoldService;
 
 	public ScheduleSeatsResponse findSeats(Long scheduleId) {
 		return findSeats(scheduleId, LocalDateTime.now());
@@ -81,10 +82,15 @@ public class SeatStatusService {
 
 	private ScheduleSeatsResponse toResponse(
 			Schedule schedule, LocalDateTime now, List<Seat> seats, Set<Long> soldSeatIds) {
+		Set<Long> heldSeatIds = seatHoldService.findHeldSeatIds(seats.stream().map(Seat::getId).toList());
 		List<SeatStatusResponse> seatResponses = seats.stream()
-				.map(seat -> SeatStatusResponse.of(seat,
-						soldSeatIds.contains(seat.getId()) ? SeatDisplayStatus.SOLD : SeatDisplayStatus.AVAILABLE))
+				.map(seat -> SeatStatusResponse.of(seat, toStatus(seat.getId(), soldSeatIds, heldSeatIds)))
 				.toList();
 		return ScheduleSeatsResponse.of(schedule, now, seatResponses);
+	}
+
+	private SeatDisplayStatus toStatus(Long seatId, Set<Long> soldSeatIds, Set<Long> heldSeatIds) {
+		if (soldSeatIds.contains(seatId)) return SeatDisplayStatus.SOLD;
+		return heldSeatIds.contains(seatId) ? SeatDisplayStatus.HELD : SeatDisplayStatus.AVAILABLE;
 	}
 }

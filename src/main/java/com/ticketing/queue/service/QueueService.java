@@ -5,10 +5,14 @@ import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.dto.QueueStatusResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.connection.RedisZSetCommands.ZAddArgs;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -61,6 +65,19 @@ public class QueueService {
 
     public boolean isAdmitted(Long scheduleId, Participant participant) {
         return remainingMs(scheduleId, participant) > 0;
+    }
+
+    /** 입장해 있는 사람의 남은 시간을 처음부터 다시 센다. */
+    public void renewAdmission(Long scheduleId, Participant participant) {
+        renewAdmission(scheduleId, participant, properties.admissionTtl());
+    }
+
+    public void renewAdmission(Long scheduleId, Participant participant, Duration ttl) {
+        redis.execute((RedisCallback<Boolean>) connection -> connection.zSetCommands().zAdd(
+                activeKey(scheduleId).getBytes(StandardCharsets.UTF_8),
+                System.currentTimeMillis() + ttl.toMillis(),
+                participant.key().getBytes(StandardCharsets.UTF_8),
+                ZAddArgs.ifExists()));
     }
 
     /** 입장 자리를 비운다. */
