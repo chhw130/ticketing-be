@@ -4,5 +4,10 @@ public enum Genre {
 	CONCERT,
 	MUSICAL,
 	THEATER,
-	SPORTS
+	SPORTS,
+	CLASSIC,
+	KOREAN_MUSIC,
+	DANCE,
+	CIRCUS,
+	MIXED
 }

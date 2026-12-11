@@ -1,6 +1,7 @@
 package com.ticketing.concert.dto;
 
 import com.ticketing.concert.domain.Concert;
+import com.ticketing.concert.domain.ConcertStatus;
 import com.ticketing.concert.domain.Genre;
 
 import java.time.LocalDate;
@@ -16,7 +17,10 @@ public record ConcertResponse(
 		Genre genre,
 		String description,
 		LocalDate startDate,
-		LocalDate endDate
+		LocalDate endDate,
+		ConcertStatus status,
+		String area,
+		String posterUrl
 ) {
 
 	public static ConcertResponse from(Concert concert) {
@@ -27,7 +31,10 @@ public record ConcertResponse(
 				concert.getGenre(),
 				concert.getDescription(),
 				concert.getStartDate(),
-				concert.getEndDate()
+				concert.getEndDate(),
+				ConcertStatus.of(concert.getStartDate(), concert.getEndDate(), LocalDate.now()),
+				concert.getArea(),
+				concert.getPosterUrl()
 		);
 	}
 

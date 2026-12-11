@@ -11,8 +11,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * 공연. DB의 concert 테이블과 1:1로 대응한다.
@@ -35,6 +38,7 @@ public class Concert {
 	private String venue;
 
 	@Enumerated(EnumType.STRING) // 숫자(ORDINAL) 대신 이름으로 저장해야 enum 순서가 바뀌어도 안전하다
+	@JdbcTypeCode(SqlTypes.VARCHAR) // MySQL enum 타입으로 만들면 장르를 추가할 때마다 컬럼을 고쳐야 한다
 	@Column(nullable = false, length = 20)
 	private Genre genre;
 
@@ -46,6 +50,17 @@ public class Concert {
 
 	@Column(nullable = false)
 	private LocalDate endDate;
+
+	// 아래는 KOPIS에서 가져온 공연에만 있다
+	@Column(unique = true, length = 20)
+	private String kopisId;
+
+	@Column(length = 50)
+	private String area;
+
+	private String posterUrl;
+
+	private LocalDateTime syncedAt;
 
 	public Concert(String title, String venue, Genre genre, String description, LocalDate startDate, LocalDate endDate) {
 		this.title = title;

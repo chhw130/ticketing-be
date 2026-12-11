@@ -2,6 +2,12 @@ spring:
   application:
     name: backend
 
+  # 인증키는 커밋하지 않는 파일에 둔다. 실행 위치가 backend든 루트든 찾을 수 있게 둘 다 적는다
+  config:
+    import:
+      - optional:file:./application-secret.yml
+      - optional:file:./backend/application-secret.yml
+
   # docker-compose.yml 의 MySQL 컨테이너와 값이 같아야 한다
   datasource:
     url: jdbc:mysql://localhost:3306/ticketing?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&rewriteBatchedStatements=true
@@ -34,6 +40,12 @@ queue:
 
 seat-hold:
   ttl: 5m                # 좌석을 고른 뒤 이 시간 안에 예매를 확정해야 한다
+
+kopis:
+  base-url: https://kopis.or.kr/openApi/restful
+  service-key: ""        # application-secret.yml 또는 환경 변수 KOPIS_SERVICE_KEY. 비어 있으면 동기화하지 않는다
+  past-days: 30
+  future-days: 60
 
 logging:
   level:

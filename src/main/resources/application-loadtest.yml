@@ -13,3 +13,6 @@ logging:
   level:
     org.hibernate.SQL: info
     org.hibernate.orm.jdbc.bind: info
+
+kopis:
+  service-key: ""

@@ -1,16 +1,20 @@
 package com.ticketing.concert.service;
 
 import com.ticketing.concert.domain.Concert;
+import com.ticketing.concert.domain.ConcertStatus;
 import com.ticketing.concert.dto.ConcertCreateRequest;
 import com.ticketing.concert.dto.ConcertResponse;
+import com.ticketing.concert.repository.ConcertQueryRepository;
 import com.ticketing.concert.repository.ConcertRepository;
+import com.ticketing.global.common.PageResponse;
 import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor // final 필드를 받는 생성자를 만들어 준다 → 생성자 주입
@@ -18,11 +22,13 @@ import java.util.List;
 public class ConcertService {
 
 	private final ConcertRepository concertRepository;
+	private final ConcertQueryRepository concertQueryRepository;
 
-	public List<ConcertResponse> findAll() {
-		return concertRepository.findAll().stream()
-				.map(ConcertResponse::from)
-				.toList();
+	/** @param page 1부터 시작하는 페이지 번호 */
+	public PageResponse<ConcertResponse> search(ConcertStatus status, String title, int page, int size) {
+		return PageResponse.of(
+				concertQueryRepository.search(status, title, LocalDate.now(), PageRequest.of(page - 1, size)),
+				ConcertResponse::from);
 	}
 
 	public ConcertResponse findById(Long id) {

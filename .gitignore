@@ -10,3 +10,6 @@ src/main/generated/
 
 # macOS
 .DS_Store
+
+# 인증키 등 비밀 값
+application-secret.yml

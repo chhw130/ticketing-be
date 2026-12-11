@@ -40,6 +40,11 @@ dependencies {
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
+    // 원본 QueryDSL은 관리가 멈춰 Hibernate 7을 지원하는 OpenFeign 포크를 쓴다
+    implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.8'
+    annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.8:jpa'
+    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     // 테스트할 때만 쓰는 일회용 MySQL을 Docker로 띄운다
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'

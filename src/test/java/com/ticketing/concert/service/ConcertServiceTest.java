@@ -1,10 +1,12 @@
 package com.ticketing.concert.service;
 
 import com.ticketing.TestcontainersConfig;
+import com.ticketing.concert.domain.ConcertStatus;
 import com.ticketing.concert.domain.Genre;
 import com.ticketing.concert.dto.ConcertCreateRequest;
 import com.ticketing.concert.dto.ConcertResponse;
 import com.ticketing.concert.repository.ConcertRepository;
+import com.ticketing.global.common.PageResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,16 +43,40 @@ class ConcertServiceTest {
 	}
 
 	@Test
-	void findAll() {
-		// given: 공연 2개를 등록한다
-		ConcertResponse created1 = createConcert("록 페스티벌 1일차");
-		ConcertResponse created2 = createConcert("록 페스티벌 2일차");
+	void 공연명으로_찾고_한_페이지에_정한_개수만_준다() {
+		for (int i = 1; i <= 9; i++) createConcert("필터테스트 " + i + "일차");
 
-		// when: 목록을 조회한다
-		List<ConcertResponse> concerts = concertService.findAll();
+		PageResponse<ConcertResponse> first = concertService.search(null, "필터테스트", 1, 8);
+		PageResponse<ConcertResponse> second = concertService.search(null, "필터테스트", 2, 8);
 
-		// then: 방금 등록한 2개가 목록에 들어 있다 (샘플 데이터가 섞여 있어도 상관없다)
-		assertThat(concerts).contains(created1, created2);
+		assertThat(first.content()).hasSize(8);
+		assertThat(first.totalElements()).isEqualTo(9);
+		assertThat(first.totalPages()).isEqualTo(2);
+		assertThat(second.content()).hasSize(1).doesNotContainAnyElementsOf(first.content());
+	}
+
+	@Test
+	void 공연상태와_공연명을_함께_적용한다() {
+		LocalDate today = LocalDate.now();
+		createConcert("상태테스트 예정", today.plusDays(1), today.plusDays(2));
+		createConcert("상태테스트 오늘 시작", today, today.plusDays(2));
+		createConcert("상태테스트 오늘 종료", today.minusDays(2), today);
+		createConcert("상태테스트 종료", today.minusDays(2), today.minusDays(1));
+
+		assertThat(searchTitles(ConcertStatus.UPCOMING)).containsExactly("상태테스트 예정");
+		assertThat(searchTitles(ConcertStatus.ONGOING)).containsExactly("상태테스트 오늘 시작", "상태테스트 오늘 종료");
+		assertThat(searchTitles(ConcertStatus.ENDED)).containsExactly("상태테스트 종료");
+		assertThat(searchTitles(null)).hasSize(4);
+		assertThat(concertService.search(ConcertStatus.ENDED, "상태테스트", 1, 8).content())
+				.extracting(ConcertResponse::status).containsOnly(ConcertStatus.ENDED);
+	}
+
+	@Test
+	void 검색어의_퍼센트는_글자로_취급한다() {
+		createConcert("특수문자 100% 공연");
+
+		assertThat(concertService.search(null, "특수문자 100%", 1, 8).totalElements()).isEqualTo(1);
+		assertThat(concertService.search(null, "특수%공연", 1, 8).totalElements()).isZero();
 	}
 
 	@Test
@@ -106,6 +132,15 @@ class ConcertServiceTest {
 		ConcertResponse created = concertService.create(request(title));
 		createdIds.add(created.id());
 		return created;
+	}
+
+	private void createConcert(String title, LocalDate startDate, LocalDate endDate) {
+		createdIds.add(concertService.create(
+				new ConcertCreateRequest(title, "강남", Genre.CONCERT, null, startDate, endDate)).id());
+	}
+
+	private List<String> searchTitles(ConcertStatus status) {
+		return concertService.search(status, "상태테스트", 1, 8).content().stream().map(ConcertResponse::title).toList();
 	}
 
 	private ConcertCreateRequest request(String title) {
