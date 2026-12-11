@@ -51,8 +51,9 @@ public class Schedule {
 		this.ticketOpenAt = ticketOpenAt;
 	}
 
-	public static Schedule practiceOf(Schedule source, LocalDateTime ticketOpenAt) {
-		Schedule schedule = new Schedule(source.concert, source.startAt, ticketOpenAt);
+	public static Schedule practiceOf(Concert concert, LocalDateTime ticketOpenAt) {
+		// KOPIS 목록에는 공연 시각이 없어 19시로 정해 둔다
+		Schedule schedule = new Schedule(concert, concert.getStartDate().atTime(19, 0), ticketOpenAt);
 		schedule.practice = true;
 		return schedule;
 	}

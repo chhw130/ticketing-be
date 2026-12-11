@@ -26,15 +26,15 @@ public class PracticeRoundController {
     private final PracticeRoundService practiceRoundService;
     private final CurrentMember currentMember;
 
-    @Operation(summary = "연습 시작", description = "고른 회차를 본떠 빈 좌석의 새 회차를 만든다. openAt에 예매가 열리고, 비우면 30초 뒤에 열린다")
+    @Operation(summary = "연습 시작", description = "빈 좌석 2,000석의 연습용 회차를 새로 만든다. openAt에 예매가 열리고, 비우면 30초 뒤에 열린다")
     @ApiResponse(responseCode = "201", description = "연습 생성")
     @ApiResponse(responseCode = "400", description = "봇 수가 1~50,000이 아니거나, 지난 시각이거나, 값 누락")
-    @ApiResponse(responseCode = "404", description = "해당 id의 회차가 없음")
+    @ApiResponse(responseCode = "404", description = "해당 id의 공연이 없음")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResult<PracticeRoundResponse> start(@Valid @RequestBody PracticeStartRequest request) {
         return ApiResult.of("연습 시작", 
-                practiceRoundService.start(request.scheduleId(), request.botCount(), request.openAt()));
+                practiceRoundService.start(request.concertId(), request.botCount(), request.openAt()));
     }
 
     @Operation(summary = "최근 연습 기록", description = "최근 20판을 최신순으로 돌려준다")

@@ -1,6 +1,8 @@
 package com.ticketing.practice.service;
 
+import com.ticketing.concert.domain.Concert;
 import com.ticketing.concert.domain.Schedule;
+import com.ticketing.concert.repository.ConcertRepository;
 import com.ticketing.concert.repository.ScheduleRepository;
 import com.ticketing.concert.repository.SeatBulkRepository;
 import com.ticketing.global.error.BusinessException;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -35,19 +38,23 @@ public class PracticeRoundService {
     private static final int HISTORY_SIZE = 20;
     private static final int BOT_MEMBER_POOL_SIZE = 100;
 
+    private final ConcertRepository concertRepository;
     private final ScheduleRepository scheduleRepository;
     private final SeatBulkRepository seatBulkRepository;
     private final PracticeRoundRepository practiceRoundRepository;
     private final MemberRepository memberRepository;
     private final ApplicationEventPublisher eventPublisher;
 
+    /** @param concertId null이면 공연을 무작위로 정한다 */
     @Transactional
-    public PracticeRoundResponse start(Long sourceScheduleId, int botCount, LocalDateTime openAt) {
-        Schedule source = scheduleRepository.findById(sourceScheduleId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.SCHEDULE_NOT_FOUND, "id=" + sourceScheduleId));
+    public PracticeRoundResponse start(Long concertId, int botCount, LocalDateTime openAt) {
+        Concert concert = (concertId != null
+                ? concertRepository.findById(concertId)
+                : concertRepository.findRandomUpcomingFirst(LocalDate.now()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.CONCERT_NOT_FOUND, "id=" + concertId));
 
         Schedule schedule = scheduleRepository.save(
-                Schedule.practiceOf(source, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
+                Schedule.practiceOf(concert, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
         ensureBotMembers();
         seatBulkRepository.insertAll(PracticeSeatPlan.createSeats(schedule));

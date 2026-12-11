@@ -63,7 +63,7 @@ class TicketingServiceTest {
         Concert concert = concertRepository.save(new Concert("입장 테스트 공연", "강남", Genre.CONCERT, null,
                 LocalDate.of(2027, 5, 1), LocalDate.of(2027, 5, 1)));
         normal = scheduleRepository.save(new Schedule(concert, LocalDateTime.of(2027, 5, 1, 19, 0), opened));
-        practice = scheduleRepository.save(Schedule.practiceOf(normal, opened));
+        practice = scheduleRepository.save(Schedule.practiceOf(normal.getConcert(), opened));
         member = memberRepository.save(new Member("입장테스터", false));
         me = Participant.ofMember(member.getId());
     }

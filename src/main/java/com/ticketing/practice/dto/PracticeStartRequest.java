@@ -9,8 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public record PracticeStartRequest(
-        @Schema(description = "연습할 회차 id. 같은 공연의 2,000석짜리 연습 회차를 새로 만든다", example = "15")
-        @NotNull Long scheduleId,
+        @Schema(description = "연습할 공연 id. 비우면 공연예정 중에서 무작위로 정한다", example = "1", nullable = true)
+        Long concertId,
 
         @Schema(description = "경쟁할 봇 수 (1~50,000)", example = "5000")
         @NotNull @Min(1) @Max(50_000) Integer botCount,

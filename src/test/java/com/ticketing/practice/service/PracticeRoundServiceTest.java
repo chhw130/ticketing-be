@@ -77,7 +77,7 @@ class PracticeRoundServiceTest {
 
     @Test
     void 구역_20개_2000석이_모두_빈_상태로_시작한다() {
-        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, null);
+        PracticeRoundResponse round = practiceRoundService.start(concert.getId(), 10, null);
 
         assertThat(round.scheduleId()).isNotEqualTo(source.getId());
         assertThat(round.botCount()).isEqualTo(10);
@@ -95,8 +95,26 @@ class PracticeRoundServiceTest {
     }
 
     @Test
+    void 회차가_없는_공연도_연습할_수_있다() {
+        scheduleRepository.delete(source);
+
+        PracticeRoundResponse round = practiceRoundService.start(concert.getId(), 10, null);
+
+        assertThat(seatStatusService.findSections(round.scheduleId()).startAt())
+                .isEqualTo(LocalDateTime.of(2027, 5, 1, 19, 0));
+    }
+
+    @Test
+    void 공연을_고르지_않으면_공연예정_중에서_정해진다() {
+        PracticeRoundResponse round = practiceRoundService.start(null, 10, null);
+
+        Concert picked = scheduleRepository.findById(round.scheduleId()).orElseThrow().getConcert();
+        assertThat(picked.getStartDate()).isAfter(LocalDate.now());
+    }
+
+    @Test
     void 시작_직후에는_아직_예매할_수_없다() {
-        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, null);
+        PracticeRoundResponse round = practiceRoundService.start(concert.getId(), 10, null);
         Long seatId = seatStatusService.findSeats(round.scheduleId()).seats().getFirst().seatId();
 
         assertThat(round.ticketOpenAt()).isAfter(LocalDateTime.now());
@@ -108,7 +126,7 @@ class PracticeRoundServiceTest {
 
     @Test
     void 연습용_회차는_공연의_회차_목록에_안_나온다() {
-        practiceRoundService.start(source.getId(), 10, null);
+        practiceRoundService.start(concert.getId(), 10, null);
 
         assertThat(scheduleService.findByConcertId(concert.getId()))
                 .extracting(ScheduleResponse::id)
@@ -116,11 +134,11 @@ class PracticeRoundServiceTest {
     }
 
     @Test
-    void 없는_회차로는_시작할_수_없다() {
+    void 없는_공연으로는_시작할_수_없다() {
         assertThatThrownBy(() -> practiceRoundService.start(Long.MAX_VALUE, 10, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
-                .isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
+                .isEqualTo(ErrorCode.CONCERT_NOT_FOUND);
     }
 
     @Test
@@ -191,7 +209,7 @@ class PracticeRoundServiceTest {
     void 정한_시각에_열리고_그전에는_예정_상태다() {
         LocalDateTime openAt = LocalDateTime.now().plusHours(3).truncatedTo(ChronoUnit.MINUTES);
 
-        PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, openAt);
+        PracticeRoundResponse round = practiceRoundService.start(concert.getId(), 10, openAt);
 
         assertThat(round.ticketOpenAt()).isEqualTo(openAt);
         assertThat(practiceRoundService.findResult(member.getId(), round.id()).status())
@@ -202,8 +220,8 @@ class PracticeRoundServiceTest {
     void 오픈_예정_연습만_빨리_열리는_순으로_조회한다() {
         LocalDateTime now = LocalDateTime.now();
         savedOpenedRound();
-        Long later = practiceRoundService.start(source.getId(), 10, now.plusHours(2)).id();
-        Long sooner = practiceRoundService.start(source.getId(), 10, now.plusHours(1)).id();
+        Long later = practiceRoundService.start(concert.getId(), 10, now.plusHours(2)).id();
+        Long sooner = practiceRoundService.start(concert.getId(), 10, now.plusHours(1)).id();
 
         List<UpcomingPracticeResponse> upcoming = practiceRoundService.findUpcomingRounds();
 
@@ -214,7 +232,7 @@ class PracticeRoundServiceTest {
     @Test
     void 아직_열리지_않은_연습만_봇을_다시_예약한다() {
         PracticeRound opened = savedOpenedRound();
-        PracticeRoundResponse upcoming = practiceRoundService.start(source.getId(), 10, LocalDateTime.now().plusHours(1));
+        PracticeRoundResponse upcoming = practiceRoundService.start(concert.getId(), 10, LocalDateTime.now().plusHours(1));
 
         List<PracticeStartedEvent> events = practiceRoundService.findUpcoming();
 
@@ -224,7 +242,7 @@ class PracticeRoundServiceTest {
     }
 
     private PracticeRound savedOpenedRound() {
-        Schedule opened = scheduleRepository.save(Schedule.practiceOf(source, LocalDateTime.now().minusSeconds(10)));
+        Schedule opened = scheduleRepository.save(Schedule.practiceOf(concert, LocalDateTime.now().minusSeconds(10)));
         seatRepository.save(new Seat(opened, 1, SeatGrade.VIP, 150_000L));
         seatRepository.save(new Seat(opened, 2, SeatGrade.S, 120_000L));
         return practiceRoundRepository.save(new PracticeRound(opened, 10));
