@@ -9,6 +9,7 @@ import com.ticketing.global.error.ErrorCode;
 import com.ticketing.member.domain.Member;
 import com.ticketing.member.repository.MemberRepository;
 import com.ticketing.practice.domain.PracticeRound;
+import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ import java.util.stream.IntStream;
 public class PracticeRoundService {
 
     private static final Duration OPEN_DELAY = Duration.ofSeconds(30);
+    private static final int HISTORY_SIZE = 20;
 
     private final ScheduleRepository scheduleRepository;
     private final SeatRepository seatRepository;
@@ -55,6 +57,19 @@ public class PracticeRoundService {
                 new PracticeStartedEvent(schedule.getId(), schedule.getTicketOpenAt(), prepareBots(botCount)));
 
         return PracticeRoundResponse.from(round);
+    }
+
+    public PracticeResultResponse findResult(Long memberId, Long id) {
+        return practiceRoundRepository.findResults(memberId, id, Limit.of(1)).stream()
+                .findFirst()
+                .map(PracticeResultResponse::from)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PRACTICE_ROUND_NOT_FOUND, "id=" + id));
+    }
+
+    public List<PracticeResultResponse> findRecentResults(Long memberId) {
+        return practiceRoundRepository.findResults(memberId, null, Limit.of(HISTORY_SIZE)).stream()
+                .map(PracticeResultResponse::from)
+                .toList();
     }
 
     // 봇 회원은 연습마다 재사용하고 부족한 수만 새로 만든다

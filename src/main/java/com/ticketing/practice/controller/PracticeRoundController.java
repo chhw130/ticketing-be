@@ -1,6 +1,8 @@
 package com.ticketing.practice.controller;
 
 import com.ticketing.global.common.ApiResult;
+import com.ticketing.member.domain.TestMember;
+import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.dto.PracticeStartRequest;
 import com.ticketing.practice.service.PracticeRoundService;
@@ -11,6 +13,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(name = "연습")
 @RestController
@@ -28,5 +32,18 @@ public class PracticeRoundController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResult<PracticeRoundResponse> start(@Valid @RequestBody PracticeStartRequest request) {
         return ApiResult.of("연습 시작", practiceRoundService.start(request.scheduleId(), request.botCount()));
+    }
+
+    @Operation(summary = "최근 연습 기록", description = "최근 20판을 최신순으로 돌려준다")
+    @GetMapping
+    public ApiResult<List<PracticeResultResponse>> findRecentResults() {
+        return ApiResult.of("조회 성공", practiceRoundService.findRecentResults(TestMember.ID));
+    }
+
+    @Operation(summary = "연습 결과", description = "예매했으면 SUCCESS, 예매하지 못하고 매진됐으면 FAILED, 그 외에는 IN_PROGRESS")
+    @ApiResponse(responseCode = "404", description = "해당 id의 연습이 없음")
+    @GetMapping("/{id}")
+    public ApiResult<PracticeResultResponse> findResult(@PathVariable Long id) {
+        return ApiResult.of("조회 성공", practiceRoundService.findResult(TestMember.ID, id));
     }
 }

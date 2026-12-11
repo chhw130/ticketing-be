@@ -58,6 +58,6 @@ public class SeatStatusService {
 						soldSeatIds.contains(seat.getId()) ? SeatDisplayStatus.SOLD : SeatDisplayStatus.AVAILABLE))
 				.toList();
 
-		return ScheduleSeatsResponse.of(schedule, schedule.isOpen(now), seatResponses);
+		return ScheduleSeatsResponse.of(schedule, now, seatResponses);
 	}
 }

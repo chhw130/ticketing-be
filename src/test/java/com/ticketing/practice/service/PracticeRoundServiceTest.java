@@ -11,7 +11,11 @@ import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
 import com.ticketing.member.domain.Member;
 import com.ticketing.member.repository.MemberRepository;
+import com.ticketing.practice.domain.PracticeRound;
+import com.ticketing.practice.dto.PracticeResultResponse;
+import com.ticketing.practice.dto.PracticeResultStatus;
 import com.ticketing.practice.dto.PracticeRoundResponse;
+import com.ticketing.practice.repository.PracticeRoundRepository;
 import com.ticketing.reservation.dto.ScheduleSeatsResponse;
 import com.ticketing.reservation.dto.SeatDisplayStatus;
 import com.ticketing.reservation.dto.SeatStatusResponse;
@@ -37,6 +41,8 @@ class PracticeRoundServiceTest {
 
     @Autowired
     PracticeRoundService practiceRoundService;
+    @Autowired
+    PracticeRoundRepository practiceRoundRepository;
     @Autowired
     ReservationService reservationService;
     @Autowired
@@ -109,5 +115,66 @@ class PracticeRoundServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
+    }
+
+    @Test
+    void 예매에_성공하면_좌석과_걸린_시간과_순서가_결과에_나온다() {
+        PracticeRound round = savedOpenedRound();
+        Member bot = memberRepository.save(new Member("먼저온봇", true));
+        reservationService.reserve(bot.getId(), seatId(round, 0));
+        reservationService.reserve(member.getId(), seatId(round, 1));
+
+        PracticeResultResponse result = practiceRoundService.findResult(member.getId(), round.getId());
+
+        assertThat(result.status()).isEqualTo(PracticeResultStatus.SUCCESS);
+        assertThat(result.reserved().seatNumber()).isEqualTo(2);
+        assertThat(result.reserved().order()).isEqualTo(2);
+        assertThat(result.reserved().elapsedMs()).isBetween(10_000L, 60_000L);
+    }
+
+    @Test
+    void 자리가_남았으면_진행_중이고_예매하지_못하고_매진되면_실패다() {
+        PracticeRound round = savedOpenedRound();
+        Member bot = memberRepository.save(new Member("먼저온봇", true));
+
+        reservationService.reserve(bot.getId(), seatId(round, 0));
+        assertThat(practiceRoundService.findResult(member.getId(), round.getId()).status())
+                .isEqualTo(PracticeResultStatus.IN_PROGRESS);
+
+        reservationService.reserve(bot.getId(), seatId(round, 1));
+        PracticeResultResponse result = practiceRoundService.findResult(member.getId(), round.getId());
+        assertThat(result.status()).isEqualTo(PracticeResultStatus.FAILED);
+        assertThat(result.reserved()).isNull();
+    }
+
+    @Test
+    void 최근_기록은_최신순이고_여러_좌석을_예매해도_한_줄이다() {
+        PracticeRound first = savedOpenedRound();
+        PracticeRound second = savedOpenedRound();
+        reservationService.reserve(member.getId(), seatId(first, 0));
+        reservationService.reserve(member.getId(), seatId(first, 1));
+
+        assertThat(practiceRoundService.findRecentResults(member.getId()))
+                .extracting(PracticeResultResponse::id)
+                .containsExactly(second.getId(), first.getId());
+    }
+
+    @Test
+    void 없는_연습이면_PRACTICE_ROUND_NOT_FOUND() {
+        assertThatThrownBy(() -> practiceRoundService.findResult(member.getId(), Long.MAX_VALUE))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.PRACTICE_ROUND_NOT_FOUND);
+    }
+
+    private PracticeRound savedOpenedRound() {
+        Schedule opened = scheduleRepository.save(Schedule.practiceOf(source, LocalDateTime.now().minusSeconds(10)));
+        seatRepository.save(new Seat(opened, 1, SeatGrade.VIP, 150_000L));
+        seatRepository.save(new Seat(opened, 2, SeatGrade.S, 120_000L));
+        return practiceRoundRepository.save(new PracticeRound(opened, 10));
+    }
+
+    private Long seatId(PracticeRound round, int index) {
+        return seatStatusService.findSeats(round.getSchedule().getId()).seats().get(index).seatId();
     }
 }

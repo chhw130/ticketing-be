@@ -1,0 +1,52 @@
+package com.ticketing.practice.dto;
+
+import com.ticketing.concert.domain.SeatGrade;
+import com.ticketing.practice.repository.PracticeResultRow;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+
+public record PracticeResultResponse(
+        Long id,
+        Long scheduleId,
+        Long concertId,
+        String concertTitle,
+        int botCount,
+        LocalDateTime ticketOpenAt,
+        PracticeResultStatus status,
+        Long totalSeats,
+        ReservedSeat reserved // 예매에 성공했을 때만 있다
+) {
+
+    /**
+     * @param elapsedMs 오픈부터 예매까지 걸린 시간 (서버 시각 기준)
+     * @param order     이 연습에서 몇 번째로 예매했는지
+     */
+    public record ReservedSeat(SeatGrade grade, Integer seatNumber, Long price, long elapsedMs, Long order) {
+    }
+
+    public static PracticeResultResponse from(PracticeResultRow row) {
+        return new PracticeResultResponse(
+                row.id(),
+                row.scheduleId(),
+                row.concertId(),
+                row.concertTitle(),
+                row.botCount(),
+                row.ticketOpenAt(),
+                statusOf(row),
+                row.totalSeats(),
+                row.reservedAt() == null ? null : new ReservedSeat(
+                        row.seatGrade(),
+                        row.seatNumber(),
+                        row.price(),
+                        Duration.between(row.ticketOpenAt(), row.reservedAt()).toMillis(),
+                        row.reservedOrder()
+                )
+        );
+    }
+
+    private static PracticeResultStatus statusOf(PracticeResultRow row) {
+        if (row.reservedAt() != null) return PracticeResultStatus.SUCCESS;
+        return row.soldCount() >= row.totalSeats() ? PracticeResultStatus.FAILED : PracticeResultStatus.IN_PROGRESS;
+    }
+}

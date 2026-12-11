@@ -31,6 +31,9 @@ public enum ErrorCode {
     // 회원
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."),
 
+    // 연습
+    PRACTICE_ROUND_NOT_FOUND(HttpStatus.NOT_FOUND, "연습을 찾을 수 없습니다."),
+
     // 예매
     SEAT_NOT_FOUND(HttpStatus.NOT_FOUND, "좌석을 찾을 수 없습니다."),
     TICKET_NOT_OPEN(HttpStatus.CONFLICT, "아직 예매 오픈 전입니다."),

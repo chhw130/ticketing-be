@@ -118,6 +118,12 @@ class SeatStatusServiceTest {
 	}
 
 	@Test
+	void 오픈까지_남은_시간을_돌려주고_오픈_후에는_0이다() {
+		assertThat(seatStatusService.findSeats(schedule.getId(), OPEN_AT.minusSeconds(30)).millisUntilOpen()).isEqualTo(30_000);
+		assertThat(seatStatusService.findSeats(schedule.getId(), OPEN_AT.plusSeconds(1)).millisUntilOpen()).isZero();
+	}
+
+	@Test
 	void 없는_회차면_SCHEDULE_NOT_FOUND() {
 		assertThatThrownBy(() -> seatStatusService.findSeats(Long.MAX_VALUE))
 				.isInstanceOf(BusinessException.class)
