@@ -7,7 +7,6 @@ import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
 import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.service.QueueService;
-import com.ticketing.reservation.config.SeatHoldProperties;
 import com.ticketing.reservation.domain.ReserveStatus;
 import com.ticketing.reservation.dto.SeatHoldResponse;
 import com.ticketing.reservation.repository.ReservationRepository;
@@ -30,7 +29,6 @@ public class TicketingService {
     private final ReservationRepository reservationRepository;
     private final QueueService queueService;
     private final SeatHoldService seatHoldService;
-    private final SeatHoldProperties holdProperties;
     private final ReservationService reservationService;
 
     public SeatHoldResponse hold(Participant participant, Long seatId) {
@@ -46,10 +44,6 @@ public class TicketingService {
             seatHoldService.release(schedule.getId(), seatId, participant);
             throw new BusinessException(ErrorCode.SEAT_ALREADY_RESERVED, "seatId=" + seatId);
         }
-        // 예매를 확정하는 중에 입장 시간이 먼저 끝나지 않게 한다
-        if (schedule.isPractice()) {
-            queueService.renewAdmission(schedule.getId(), participant, holdProperties.ttl());
-        }
         return findHold(schedule.getId(), participant)
                 .orElseThrow(() -> new BusinessException(ErrorCode.SEAT_HOLD_EXPIRED));
     }
@@ -63,11 +57,7 @@ public class TicketingService {
 
     /** 선점을 취소하고 다시 고를 수 있게 한다. */
     public void releaseHold(Participant participant, Long seatId) {
-        Schedule schedule = getScheduleOf(seatId);
-        if (!seatHoldService.isHeldBy(seatId, participant)) return;
-
-        seatHoldService.release(schedule.getId(), seatId, participant);
-        if (schedule.isPractice()) queueService.renewAdmission(schedule.getId(), participant);
+        seatHoldService.release(getScheduleOf(seatId).getId(), seatId, participant);
     }
 
     public Long reserve(Participant participant, Long memberId, Long seatId) {

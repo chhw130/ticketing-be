@@ -29,7 +29,7 @@ spring:
 
 queue:
   capacity: 100          # 동시에 입장해 있을 수 있는 인원
-  admission-ttl: 60s     # 입장 후 이 시간 안에 예매하지 않으면 자리를 비운다
+  slot-ttl: 60s          # 예매하지 않고 이 시간이 지나면 자리를 다음 사람에게 넘긴다. 먼저 입장한 사람도 계속 예매할 수 있다
   admit-interval: 1s
 
 seat-hold:

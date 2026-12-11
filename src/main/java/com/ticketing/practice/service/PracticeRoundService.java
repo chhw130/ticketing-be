@@ -11,6 +11,7 @@ import com.ticketing.practice.domain.PracticeRound;
 import com.ticketing.practice.domain.PracticeSeatPlan;
 import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeRoundResponse;
+import com.ticketing.practice.dto.UpcomingPracticeResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
 import lombok.RequiredArgsConstructor;
 import com.ticketing.queue.service.QueueEnteredEvent;
@@ -65,6 +66,13 @@ public class PracticeRoundService {
                         round.getSchedule().getId(),
                         round.getSchedule().getTicketOpenAt(),
                         round.getBotCount()))
+                .toList();
+    }
+
+    public List<UpcomingPracticeResponse> findUpcomingRounds() {
+        LocalDateTime now = LocalDateTime.now();
+        return practiceRoundRepository.findByScheduleTicketOpenAtAfterOrderByScheduleTicketOpenAtAsc(now).stream()
+                .map(round -> UpcomingPracticeResponse.of(round, now))
                 .toList();
     }
 

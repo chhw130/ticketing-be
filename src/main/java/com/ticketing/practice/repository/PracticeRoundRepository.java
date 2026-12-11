@@ -18,6 +18,9 @@ public interface PracticeRoundRepository extends JpaRepository<PracticeRound, Lo
     @EntityGraph(attributePaths = "schedule")
     List<PracticeRound> findByScheduleTicketOpenAtAfter(LocalDateTime now);
 
+    @EntityGraph(attributePaths = "schedule.concert")
+    List<PracticeRound> findByScheduleTicketOpenAtAfterOrderByScheduleTicketOpenAtAsc(LocalDateTime now);
+
     // 한 연습에서 여러 좌석을 예매했으면 첫 예매를 결과로 본다
     @Query("""
             select new com.ticketing.practice.repository.PracticeResultRow(

@@ -15,6 +15,7 @@ import com.ticketing.practice.domain.PracticeRound;
 import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeResultStatus;
 import com.ticketing.practice.dto.PracticeRoundResponse;
+import com.ticketing.practice.dto.UpcomingPracticeResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
 import com.ticketing.queue.service.QueueEnteredEvent;
 import com.ticketing.reservation.dto.SeatStatusResponse;
@@ -28,6 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -194,6 +196,19 @@ class PracticeRoundServiceTest {
         assertThat(round.ticketOpenAt()).isEqualTo(openAt);
         assertThat(practiceRoundService.findResult(member.getId(), round.id()).status())
                 .isEqualTo(PracticeResultStatus.SCHEDULED);
+    }
+
+    @Test
+    void 오픈_예정_연습만_빨리_열리는_순으로_조회한다() {
+        LocalDateTime now = LocalDateTime.now();
+        savedOpenedRound();
+        Long later = practiceRoundService.start(source.getId(), 10, now.plusHours(2)).id();
+        Long sooner = practiceRoundService.start(source.getId(), 10, now.plusHours(1)).id();
+
+        List<UpcomingPracticeResponse> upcoming = practiceRoundService.findUpcomingRounds();
+
+        assertThat(upcoming).extracting(UpcomingPracticeResponse::id).containsExactly(sooner, later);
+        assertThat(upcoming.getFirst().millisUntilOpen()).isBetween(1L, Duration.ofHours(1).toMillis());
     }
 
     @Test

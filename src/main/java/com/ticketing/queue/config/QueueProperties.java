@@ -5,5 +5,5 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.time.Duration;
 
 @ConfigurationProperties("queue")
-public record QueueProperties(int capacity, Duration admissionTtl, Duration admitInterval) {
+public record QueueProperties(int capacity, Duration slotTtl, Duration admitInterval) {
 }

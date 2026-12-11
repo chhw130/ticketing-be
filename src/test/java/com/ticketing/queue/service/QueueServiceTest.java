@@ -16,7 +16,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // 입장을 직접 호출해 확인하도록 스케줄러 주기를 길게 둔다
-@SpringBootTest(properties = {"queue.capacity=3", "queue.admission-ttl=300ms", "queue.admit-interval=1h"})
+@SpringBootTest(properties = {"queue.capacity=3", "queue.slot-ttl=300ms", "queue.admit-interval=1h"})
 @Import(TestcontainersConfig.class)
 class QueueServiceTest {
 
@@ -58,17 +58,16 @@ class QueueServiceTest {
     }
 
     @Test
-    void 입장_시간이_지나면_자리를_잃고_다음_사람이_들어온다() throws InterruptedException {
+    void 시간이_지나면_다음_사람이_들어오고_먼저_입장한_사람도_계속_예매할_수_있다() throws InterruptedException {
         queueService.enter(SCHEDULE_ID, ME);
         enterBots(1, 3);
         queueService.admit(SCHEDULE_ID);
-        assertThat(queueService.isAdmitted(SCHEDULE_ID, ME)).isTrue();
 
         Thread.sleep(350);
 
-        assertThat(queueService.isAdmitted(SCHEDULE_ID, ME)).isFalse();
-        assertThat(queueService.getStatus(SCHEDULE_ID, ME).state()).isEqualTo(QueueState.NOT_ENTERED);
         assertThat(queueService.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:3");
+        assertThat(queueService.getStatus(SCHEDULE_ID, ME).state()).isEqualTo(QueueState.ADMITTED);
+        assertThat(queueService.enter(SCHEDULE_ID, ME)).isEmpty();
     }
 
     @Test

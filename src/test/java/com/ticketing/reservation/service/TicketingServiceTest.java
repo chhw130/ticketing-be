@@ -133,14 +133,6 @@ class TicketingServiceTest {
     }
 
     @Test
-    void 선점하면_입장_시간이_선점_시간만큼_늘어난다() {
-        admit(me);
-        ticketingService.hold(me, saveSeat(practice, 1));
-
-        assertThat(queueService.getStatus(practice.getId(), me).remainingMs()).isGreaterThan(Duration.ofMinutes(4).toMillis());
-    }
-
-    @Test
     void 시간이_지나면_선점이_풀린다() throws InterruptedException {
         Long seatId = saveSeat(normal, 1);
         ticketingService.hold(other, seatId);
