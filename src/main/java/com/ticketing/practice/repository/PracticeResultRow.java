@@ -13,6 +13,7 @@ public record PracticeResultRow(
         int botCount,
         LocalDateTime ticketOpenAt,
         SeatGrade seatGrade,
+        Integer sectionNo,
         Integer seatNumber,
         Long price,
         LocalDateTime reservedAt,

@@ -2,6 +2,7 @@ package com.ticketing.reservation.controller;
 
 import com.ticketing.global.common.ApiResult;
 import com.ticketing.reservation.dto.ScheduleSeatsResponse;
+import com.ticketing.reservation.dto.ScheduleSectionsResponse;
 import com.ticketing.reservation.service.SeatStatusService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,5 +25,19 @@ public class SeatStatusController {
     @GetMapping("/{id}/seats")
     public ApiResult<ScheduleSeatsResponse> findSeats(@PathVariable Long id) {
         return ApiResult.of("조회 성공", seatStatusService.findSeats(id));
+    }
+
+    @Operation(summary = "구역별 잔여석 조회")
+    @ApiResponse(responseCode = "404", description = "해당 id의 회차가 없음")
+    @GetMapping("/{id}/sections")
+    public ApiResult<ScheduleSectionsResponse> findSections(@PathVariable Long id) {
+        return ApiResult.of("조회 성공", seatStatusService.findSections(id));
+    }
+
+    @Operation(summary = "한 구역의 좌석 현황 조회")
+    @ApiResponse(responseCode = "404", description = "해당 id의 회차가 없음")
+    @GetMapping("/{id}/sections/{sectionNo}/seats")
+    public ApiResult<ScheduleSeatsResponse> findSectionSeats(@PathVariable Long id, @PathVariable int sectionNo) {
+        return ApiResult.of("조회 성공", seatStatusService.findSectionSeats(id, sectionNo));
     }
 }

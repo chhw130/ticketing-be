@@ -22,7 +22,8 @@ public record PracticeResultResponse(
      * @param elapsedMs 오픈부터 예매까지 걸린 시간 (서버 시각 기준)
      * @param order     이 연습에서 몇 번째로 예매했는지
      */
-    public record ReservedSeat(SeatGrade grade, Integer seatNumber, Long price, long elapsedMs, Long order) {
+    public record ReservedSeat(
+            SeatGrade grade, Integer sectionNo, Integer seatNumber, Long price, long elapsedMs, Long order) {
     }
 
     public static PracticeResultResponse of(PracticeResultRow row, LocalDateTime now) {
@@ -37,6 +38,7 @@ public record PracticeResultResponse(
                 row.totalSeats(),
                 row.reservedAt() == null ? null : new ReservedSeat(
                         row.seatGrade(),
+                        row.sectionNo(),
                         row.seatNumber(),
                         row.price(),
                         Duration.between(row.ticketOpenAt(), row.reservedAt()).toMillis(),

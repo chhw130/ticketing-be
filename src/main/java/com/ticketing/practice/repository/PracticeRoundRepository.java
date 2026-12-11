@@ -19,7 +19,7 @@ public interface PracticeRoundRepository extends JpaRepository<PracticeRound, Lo
     @Query("""
             select new com.ticketing.practice.repository.PracticeResultRow(
                 p.id, s.id, c.id, c.title, p.botCount, s.ticketOpenAt,
-                seat.seatGrade, seat.seatNumber, seat.price, r.createdAt,
+                seat.seatGrade, seat.sectionNo, seat.seatNumber, seat.price, r.createdAt,
                 (select count(o) from Reservation o where o.schedule = s and o.status <> CANCELED and o.id <= r.id),
                 (select count(o) from Reservation o where o.schedule = s and o.status <> CANCELED),
                 (select count(t) from Seat t where t.schedule = s)

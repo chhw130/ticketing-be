@@ -9,6 +9,7 @@ import com.ticketing.concert.domain.SeatGrade;
  */
 public record SeatStatusResponse(
 		Long seatId,
+		int sectionNo,
 		Integer seatNumber,
 		SeatGrade grade,
 		Long price,
@@ -18,6 +19,7 @@ public record SeatStatusResponse(
 	public static SeatStatusResponse of(Seat seat, SeatDisplayStatus status) {
 		return new SeatStatusResponse(
 				seat.getId(),
+				seat.getSectionNo(),
 				seat.getSeatNumber(),
 				seat.getSeatGrade(),
 				seat.getPrice(),

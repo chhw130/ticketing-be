@@ -16,9 +16,8 @@ import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeResultStatus;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
-import com.ticketing.reservation.dto.ScheduleSeatsResponse;
-import com.ticketing.reservation.dto.SeatDisplayStatus;
 import com.ticketing.reservation.dto.SeatStatusResponse;
+import com.ticketing.reservation.dto.SectionStatusResponse;
 import com.ticketing.reservation.service.ReservationService;
 import com.ticketing.reservation.service.SeatStatusService;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +61,6 @@ class PracticeRoundServiceTest {
 
     private Concert concert;
     private Schedule source;
-    private Seat sourceSeat;
     private Member member;
 
     @BeforeEach
@@ -71,23 +69,26 @@ class PracticeRoundServiceTest {
                 LocalDate.of(2027, 5, 1), LocalDate.of(2027, 5, 1)));
         source = scheduleRepository.save(new Schedule(concert, LocalDateTime.of(2027, 5, 1, 19, 0),
                 LocalDateTime.of(2026, 1, 1, 20, 0)));
-        sourceSeat = seatRepository.save(new Seat(source, 1, SeatGrade.VIP, 150_000L));
-        seatRepository.save(new Seat(source, 2, SeatGrade.S, 120_000L));
         member = memberRepository.save(new Member("연습테스터", false));
     }
 
     @Test
-    void 원본이_팔렸어도_같은_구성의_빈_좌석으로_시작한다() {
-        reservationService.reserve(member.getId(), sourceSeat.getId());
-
+    void 구역_20개_2000석이_모두_빈_상태로_시작한다() {
         PracticeRoundResponse round = practiceRoundService.start(source.getId(), 10, null);
 
-        ScheduleSeatsResponse seats = seatStatusService.findSeats(round.scheduleId());
         assertThat(round.scheduleId()).isNotEqualTo(source.getId());
         assertThat(round.botCount()).isEqualTo(10);
-        assertThat(seats.seats()).extracting(SeatStatusResponse::seatNumber).containsExactly(1, 2);
-        assertThat(seats.seats()).extracting(SeatStatusResponse::grade).containsExactly(SeatGrade.VIP, SeatGrade.S);
-        assertThat(seats.seats()).extracting(SeatStatusResponse::status).containsOnly(SeatDisplayStatus.AVAILABLE);
+
+        List<SectionStatusResponse> sections = seatStatusService.findSections(round.scheduleId()).sections();
+        assertThat(sections).hasSize(20);
+        assertThat(sections).extracting(SectionStatusResponse::totalCount).containsOnly(100L);
+        assertThat(sections).extracting(SectionStatusResponse::soldCount).containsOnly(0L);
+        assertThat(sections.getFirst().grade()).isEqualTo(SeatGrade.VIP);
+        assertThat(sections.getLast().grade()).isEqualTo(SeatGrade.B);
+
+        List<SeatStatusResponse> lastSection = seatStatusService.findSectionSeats(round.scheduleId(), 20).seats();
+        assertThat(lastSection).hasSize(100);
+        assertThat(lastSection.getLast().seatNumber()).isEqualTo(2000);
     }
 
     @Test

@@ -20,6 +20,7 @@ public class TestcontainersConfig {
 	MySQLContainer mysql() {
 		// 락 동작까지 같도록 docker-compose.yml과 같은 버전을 쓴다
 		return new MySQLContainer("mysql:8.4")
-				.withCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci");
+				.withCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci")
+				.withUrlParam("rewriteBatchedStatements", "true");
 	}
 }

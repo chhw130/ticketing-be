@@ -17,6 +17,7 @@ import com.ticketing.reservation.domain.Reservation;
 import com.ticketing.reservation.dto.ScheduleSeatsResponse;
 import com.ticketing.reservation.dto.SeatDisplayStatus;
 import com.ticketing.reservation.dto.SeatStatusResponse;
+import com.ticketing.reservation.dto.SectionStatusResponse;
 import com.ticketing.reservation.repository.ReservationRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -94,6 +96,18 @@ class SeatStatusServiceTest {
 
 		// then
 		assertThat(response.seats()).extracting(SeatStatusResponse::status)
+				.containsExactly(SeatDisplayStatus.AVAILABLE, SeatDisplayStatus.SOLD, SeatDisplayStatus.AVAILABLE);
+	}
+
+	@Test
+	void 구역별_집계와_구역_좌석에_예매가_반영된다() {
+		saveReservation(new Reservation(member, seat2, schedule));
+
+		assertThat(seatStatusService.findSections(schedule.getId()).sections())
+				.extracting(SectionStatusResponse::grade, SectionStatusResponse::totalCount, SectionStatusResponse::soldCount)
+				.containsExactly(tuple(SeatGrade.VIP, 2L, 1L), tuple(SeatGrade.S, 1L, 0L));
+		assertThat(seatStatusService.findSectionSeats(schedule.getId(), 1).seats())
+				.extracting(SeatStatusResponse::status)
 				.containsExactly(SeatDisplayStatus.AVAILABLE, SeatDisplayStatus.SOLD, SeatDisplayStatus.AVAILABLE);
 	}
 

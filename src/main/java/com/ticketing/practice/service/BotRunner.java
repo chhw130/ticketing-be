@@ -2,8 +2,6 @@ package com.ticketing.practice.service;
 
 import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
-import com.ticketing.reservation.dto.SeatDisplayStatus;
-import com.ticketing.reservation.dto.SeatStatusResponse;
 import com.ticketing.reservation.service.ReservationService;
 import com.ticketing.reservation.service.SeatStatusService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
@@ -70,14 +69,11 @@ public class BotRunner {
     private boolean tryReserve(Long scheduleId, Long botId) {
         try {
             while (true) {
-                List<Long> seatIds = findAvailableSeatIds(scheduleId);
-                if (seatIds.isEmpty()) return false;
+                Optional<Long> seatId = seatStatusService.findRandomAvailableSeatId(scheduleId);
+                if (seatId.isEmpty()) return false;
 
-                ThreadLocalRandom random = ThreadLocalRandom.current();
-                Long seatId = seatIds.get(random.nextInt(seatIds.size()));
-                Thread.sleep(random.nextInt(MIN_REACTION_MS, MAX_REACTION_MS + 1));
-
-                if (reserve(botId, seatId)) return true;
+                Thread.sleep(ThreadLocalRandom.current().nextInt(MIN_REACTION_MS, MAX_REACTION_MS + 1));
+                if (reserve(botId, seatId.get())) return true;
             }
         } catch (Exception e) {
             log.warn("봇 중단: botId={}, {}", botId, e.toString());
@@ -93,12 +89,5 @@ public class BotRunner {
             if (e.getErrorCode() == ErrorCode.SEAT_ALREADY_RESERVED) return false;
             throw e;
         }
-    }
-
-    private List<Long> findAvailableSeatIds(Long scheduleId) {
-        return seatStatusService.findSeats(scheduleId).seats().stream()
-                .filter(seat -> seat.status() == SeatDisplayStatus.AVAILABLE)
-                .map(SeatStatusResponse::seatId)
-                .toList();
     }
 }

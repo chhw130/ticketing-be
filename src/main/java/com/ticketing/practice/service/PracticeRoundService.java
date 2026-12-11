@@ -1,14 +1,14 @@
 package com.ticketing.practice.service;
 
 import com.ticketing.concert.domain.Schedule;
-import com.ticketing.concert.domain.Seat;
 import com.ticketing.concert.repository.ScheduleRepository;
-import com.ticketing.concert.repository.SeatRepository;
+import com.ticketing.concert.repository.SeatBulkRepository;
 import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
 import com.ticketing.member.domain.Member;
 import com.ticketing.member.repository.MemberRepository;
 import com.ticketing.practice.domain.PracticeRound;
+import com.ticketing.practice.domain.PracticeSeatPlan;
 import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
@@ -32,7 +32,7 @@ public class PracticeRoundService {
     private static final int HISTORY_SIZE = 20;
 
     private final ScheduleRepository scheduleRepository;
-    private final SeatRepository seatRepository;
+    private final SeatBulkRepository seatBulkRepository;
     private final PracticeRoundRepository practiceRoundRepository;
     private final MemberRepository memberRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -45,10 +45,7 @@ public class PracticeRoundService {
         Schedule schedule = scheduleRepository.save(
                 Schedule.practiceOf(source, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
-        List<Seat> seats = seatRepository.findByScheduleIdOrderBySeatNumberAsc(sourceScheduleId).stream()
-                .map(seat -> new Seat(schedule, seat.getSeatNumber(), seat.getSeatGrade(), seat.getPrice()))
-                .toList();
-        seatRepository.saveAll(seats);
+        seatBulkRepository.insertAll(PracticeSeatPlan.createSeats(schedule));
 
         PracticeRound round = practiceRoundRepository.save(new PracticeRound(schedule, botCount));
 

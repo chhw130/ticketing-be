@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public record PracticeStartRequest(
-        @Schema(description = "연습할 회차 id. 이 회차의 좌석 구성을 그대로 복사한다", example = "15")
+        @Schema(description = "연습할 회차 id. 같은 공연의 2,000석짜리 연습 회차를 새로 만든다", example = "15")
         @NotNull Long scheduleId,
 
         @Schema(description = "경쟁할 봇 수 (1~500)", example = "10")

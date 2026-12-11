@@ -13,6 +13,10 @@ import java.util.Optional;
 public interface SeatRepository extends JpaRepository<Seat, Long> {
     List<Seat> findByScheduleIdOrderBySeatNumberAsc(Long scheduleId);
 
+    List<Seat> findByScheduleIdAndSectionNoOrderBySeatNumberAsc(Long scheduleId, int sectionNo);
+
+    int countByScheduleId(Long scheduleId);
+
     // 비관적 락 (SELECT ... FOR UPDATE). 트랜잭션이 끝날 때까지 이 좌석 행을 잠가서,
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Seat s where s.id = :id")

@@ -25,6 +25,9 @@ public class Seat {
     private Schedule schedule;
 
     @Column(nullable = false)
+    private int sectionNo;
+
+    @Column(nullable = false)
     private Integer seatNumber;
 
     @Enumerated(EnumType.STRING)
@@ -35,7 +38,12 @@ public class Seat {
     private Long price;
 
     public Seat(Schedule schedule, Integer seatNumber, SeatGrade seatGrade, Long price) {
+        this(schedule, 1, seatNumber, seatGrade, price);
+    }
+
+    public Seat(Schedule schedule, int sectionNo, Integer seatNumber, SeatGrade seatGrade, Long price) {
         this.schedule = schedule;
+        this.sectionNo = sectionNo;
         this.seatNumber = seatNumber;
         this.seatGrade = seatGrade;
         this.price = price;
