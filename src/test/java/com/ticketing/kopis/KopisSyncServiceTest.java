@@ -48,7 +48,7 @@ class KopisSyncServiceTest {
         // @MockitoBean을 쓰면 이 테스트만을 위한 컨테이너가 한 벌 더 뜬다
         KopisClient kopisClient = mock(KopisClient.class);
         KopisSyncService kopisSyncService = new KopisSyncService(
-                properties, kopisClient, concertRepository, concertBulkRepository, transactionTemplate);
+                properties, kopisClient, concertRepository, concertBulkRepository, transactionTemplate, event -> { });
         when(kopisClient.fetchAll(any(), any()))
                 .thenReturn(List.of(concert("동기화테스트 이전")))
                 .thenReturn(List.of(concert("동기화테스트 이후")));

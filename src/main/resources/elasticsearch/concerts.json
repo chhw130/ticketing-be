@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "char_filter": {
+        "remove_space": { "type": "pattern_replace", "pattern": "\\s+", "replacement": "" }
+      },
+      "tokenizer": {
+        "korean": { "type": "nori_tokenizer", "decompound_mode": "discard" },
+        "one_two_gram": { "type": "ngram", "min_gram": 1, "max_gram": 2, "token_chars": ["letter", "digit"] }
+      },
+      "analyzer": {
+        "korean": { "tokenizer": "korean", "filter": ["nori_part_of_speech", "lowercase"] },
+        "compact": { "char_filter": ["remove_space"], "tokenizer": "one_two_gram", "filter": ["lowercase"] }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "title": {
+        "type": "text",
+        "analyzer": "korean",
+        "fields": { "compact": { "type": "text", "analyzer": "compact" } }
+      },
+      "venue": { "type": "text", "analyzer": "korean" },
+      "area": { "type": "text", "analyzer": "korean" },
+      "startDate": { "type": "date" },
+      "endDate": { "type": "date" }
+    }
+  }
+}

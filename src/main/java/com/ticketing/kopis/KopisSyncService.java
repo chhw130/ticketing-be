@@ -5,6 +5,7 @@ import com.ticketing.concert.repository.ConcertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class KopisSyncService {
     private final ConcertRepository concertRepository;
     private final ConcertBulkRepository concertBulkRepository;
     private final TransactionTemplate transactionTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final AtomicBoolean running = new AtomicBoolean();
 
@@ -60,6 +62,7 @@ public class KopisSyncService {
                 today.minusDays(properties.pastDays()), today.plusDays(properties.futureDays()));
         transactionTemplate.executeWithoutResult(status ->
                 concertBulkRepository.upsertAll(concerts, LocalDateTime.now()));
+        eventPublisher.publishEvent(new KopisSyncedEvent());
         log.info("KOPIS 동기화 완료: {}건", concerts.size());
     }
 }

@@ -16,3 +16,6 @@ logging:
 
 kopis:
   service-key: ""
+
+search:
+  enabled: false
