@@ -24,6 +24,12 @@ class ConcertSearchIndexTest {
 
     private static final String INDEX = "test-concerts";
 
+    private static final Map<Long, ConcertDocument> DOCUMENTS = Map.of(
+            1L, concert("호두까기인형 [평택]", "평택시남부문예회관", "경기도", "2027-01-30"),
+            2L, concert("호두까기 인형", "예술의전당", "서울특별시", "2026-12-11"),
+            3L, concert("목각 인형 콘서트", "블루스퀘어", "서울특별시", "2026-12-01"),
+            4L, concert("Tiffany Day HALO WORLD TOUR", "무신사 개러지", "서울특별시", "2027-02-03"));
+
     private static ElasticsearchClient client;
     private static ConcertSearchIndex index;
 
@@ -32,11 +38,7 @@ class ConcertSearchIndexTest {
         client = ElasticsearchClient.of(b -> b.host("http://localhost:9200"));
         assumeTrue(isRunning(), "docker compose up -d elasticsearch 로 먼저 켜야 한다");
         index = new ConcertSearchIndex(client, INDEX);
-        index.replaceAll(Map.of(
-                1L, concert("호두까기인형 [평택]", "평택시남부문예회관", "경기도", "2027-01-30"),
-                2L, concert("호두까기 인형", "예술의전당", "서울특별시", "2026-12-11"),
-                3L, concert("목각 인형 콘서트", "블루스퀘어", "서울특별시", "2026-12-01"),
-                4L, concert("Tiffany Day HALO WORLD TOUR", "무신사 개러지", "서울특별시", "2027-02-03")));
+        index.replaceAll(DOCUMENTS);
     }
 
     @AfterAll
@@ -82,14 +84,10 @@ class ConcertSearchIndexTest {
     }
 
     @Test
-    void 추가하고_지운_공연이_반영되고_다시_채워도_인덱스는_하나다() throws IOException {
-        index.save(9L, concert("임시 발레", "세종문화회관", "서울특별시", "2027-01-01"));
-        client.indices().refresh();
-        assertThat(search("임시 발레")).containsExactly(9L);
+    void 다시_채워도_인덱스는_하나다() throws IOException {
+        index.replaceAll(DOCUMENTS);
 
-        index.delete(9L);
-        client.indices().refresh();
-        assertThat(search("임시 발레")).isEmpty();
+        assertThat(search("호두까기 인형")).containsExactlyInAnyOrder(1L, 2L);
         assertThat(client.indices().get(g -> g.index(INDEX + "-*")).indices()).hasSize(1);
     }
 

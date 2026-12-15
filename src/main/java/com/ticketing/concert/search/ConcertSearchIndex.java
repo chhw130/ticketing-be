@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 공연 검색 인덱스를 읽고 쓴다. */
 @Component
 public class ConcertSearchIndex {
 
@@ -38,13 +37,13 @@ public class ConcertSearchIndex {
     public ConcertSearchResult search(ConcertStatus status, String keyword, LocalDate today, int page, int size)
             throws IOException {
         BoolQuery.Builder query = new BoolQuery.Builder()
-                // 단어가 공연명·장소·지역에 나뉘어 있어도 모두 들어 있으면 찾는다 ("호두까기 서울")
+                // 단어가 공연명·장소·지역에 나뉘어 있어도 모두 들어 있으면 찾는다.
                 .should(s -> s.multiMatch(m -> m
                         .query(keyword)
                         .type(TextQueryType.CrossFields)
                         .operator(Operator.And)
                         .fields("title^3", "venue", "area")))
-                // 단어로 쪼개지지 않는 일부 글자만 입력해도 공연명에서 찾는다 ("두까")
+                // 단어로 쪼개지지 않는 일부 글자만 입력해도 공연명에서 찾는다
                 .should(s -> s.match(m -> m.field("title.compact").query(keyword).operator(Operator.And)))
                 .minimumShouldMatch("1");
         filterByStatus(query, status, today.toString());
@@ -76,7 +75,9 @@ public class ConcertSearchIndex {
         }
     }
 
-    /** 새 인덱스를 다 채운 뒤 별칭을 옮긴다. 그동안 검색은 이전 인덱스로 계속된다. */
+    /**
+     * 새 인덱스를 다 채운 뒤 별칭을 옮긴다. 그동안 검색은 이전 인덱스로 계속된다.
+     */
     public void replaceAll(Map<Long, ConcertDocument> documents) throws IOException {
         String newIndex = alias + "-" + System.currentTimeMillis();
         try (InputStream definition = new ClassPathResource("elasticsearch/concerts.json").getInputStream()) {
@@ -103,14 +104,5 @@ public class ConcertSearchIndex {
         BulkResponse response = client.bulk(bulk.build());
         // 일부만 실패해도 요청 자체는 성공으로 온다
         if (response.errors()) throw new IOException("공연 일부를 색인하지 못했습니다: " + index);
-    }
-
-    public void save(Long concertId, ConcertDocument document) throws IOException {
-        // 별칭이 아직 없을 때 concerts라는 인덱스가 자동으로 생기면 별칭을 만들 수 없게 된다
-        client.index(i -> i.index(alias).requireAlias(true).id(concertId.toString()).document(document));
-    }
-
-    public void delete(Long concertId) throws IOException {
-        client.delete(d -> d.index(alias).id(concertId.toString()));
     }
 }

@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -51,15 +50,6 @@ public class ConcertSearchService {
     @EventListener({ApplicationReadyEvent.class, KopisSyncedEvent.class})
     public void rebuildInBackground() {
         runInBackground(this::rebuild);
-    }
-
-    @TransactionalEventListener
-    public void apply(ConcertChangedEvent event) {
-        runInBackground(() -> {
-            Optional<Concert> concert = concertRepository.findById(event.concertId());
-            if (concert.isPresent()) index.save(event.concertId(), ConcertDocument.from(concert.get()));
-            else index.delete(event.concertId());
-        });
     }
 
     private void rebuild() throws IOException {
