@@ -22,13 +22,15 @@ public class ConcertQueryRepository {
 
     private final JPAQueryFactory queryFactory;
 
-    /** status와 title은 없으면(null) 조건에서 빠진다. */
+    /**
+     * status와 title은 없으면(null) 조건에서 빠진다.
+     */
     public Page<Concert> search(ConcertStatus status, String title, LocalDate today, Pageable pageable) {
         BooleanExpression[] conditions = {hasStatus(status, today), titleContains(title)};
 
         List<Concert> content = queryFactory.selectFrom(concert)
                 .where(conditions)
-                // 시작일이 같은 공연이 많아, id까지 정렬해야 페이지 사이에 빠지거나 겹치는 공연이 없다
+                // 시작일이 같은 공연이 많아, id까지 정렬함.
                 .orderBy(concert.startDate.desc(), concert.id.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -38,13 +40,12 @@ public class ConcertQueryRepository {
                 queryFactory.select(concert.count()).from(concert).where(conditions).fetchOne());
     }
 
-    // ConcertStatus.of와 같은 기준이어야 한다
-    private BooleanExpression hasStatus(ConcertStatus status, LocalDate today) {
+    private BooleanExpression hasStatus(ConcertStatus status, LocalDate date) {
         if (status == null) return null;
         return switch (status) {
-            case UPCOMING -> concert.startDate.gt(today);
-            case ONGOING -> concert.startDate.loe(today).and(concert.endDate.goe(today));
-            case ENDED -> concert.endDate.lt(today);
+            case UPCOMING -> concert.startDate.gt(date);
+            case ONGOING -> concert.startDate.loe(date).and(concert.endDate.goe(date));
+            case ENDED -> concert.endDate.lt(date);
         };
     }
 
