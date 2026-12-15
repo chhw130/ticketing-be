@@ -1,6 +1,6 @@
 package com.ticketing.kopis;
 
-import com.ticketing.concert.repository.ConcertBulkRepository;
+import com.ticketing.concert.repository.ConcertKopisRepository;
 import com.ticketing.concert.repository.ConcertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +17,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** KOPIS 공연을 하루에 한 번 우리 DB로 가져온다. */
+/**
+ * KOPIS 공연을 하루에 한 번 우리 DB로 가져온다.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -26,7 +28,7 @@ public class KopisSyncService {
     private final KopisProperties properties;
     private final KopisClient kopisClient;
     private final ConcertRepository concertRepository;
-    private final ConcertBulkRepository concertBulkRepository;
+    private final ConcertKopisRepository concertKopisRepository;
     private final TransactionTemplate transactionTemplate;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -56,12 +58,14 @@ public class KopisSyncService {
         }
     }
 
-    /** 모두 받은 뒤에 한 번에 저장해서, 중간에 실패하면 일부만 바뀌는 일이 없게 한다. */
+    /**
+     * 모두 받은 뒤에 한 번에 저장해서, 중간에 실패하면 일부만 바뀌는 일이 없게 한다.
+     */
     void sync(LocalDate today) {
         List<KopisConcert> concerts = kopisClient.fetchAll(
                 today.minusDays(properties.pastDays()), today.plusDays(properties.futureDays()));
         transactionTemplate.executeWithoutResult(status ->
-                concertBulkRepository.upsertAll(concerts, LocalDateTime.now()));
+                concertKopisRepository.upsertAll(concerts, LocalDateTime.now()));
         eventPublisher.publishEvent(new KopisSyncedEvent());
         log.info("KOPIS 동기화 완료: {}건", concerts.size());
     }

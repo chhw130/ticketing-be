@@ -10,10 +10,12 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** KOPIS 공연 대량 저장. 이미 있는 공연은 id를 유지한 채 내용만 바꾼다. */
+/**
+ * KOPIS 공연 대량 저장. 이미 있는 공연은 id를 유지한 채 내용만 바꾼다.
+ */
 @Repository
 @RequiredArgsConstructor
-public class ConcertBulkRepository {
+public class ConcertKopisRepository {
 
     private static final int BATCH_SIZE = 500;
 
