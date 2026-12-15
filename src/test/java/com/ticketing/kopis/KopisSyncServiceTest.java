@@ -4,7 +4,7 @@ import com.ticketing.TestcontainersConfig;
 import com.ticketing.concert.domain.ConcertStatus;
 import com.ticketing.concert.domain.Genre;
 import com.ticketing.concert.dto.ConcertResponse;
-import com.ticketing.concert.repository.ConcertBulkRepository;
+import com.ticketing.concert.repository.ConcertKopisRepository;
 import com.ticketing.concert.repository.ConcertRepository;
 import com.ticketing.concert.service.ConcertService;
 import jakarta.persistence.EntityManager;
@@ -33,7 +33,7 @@ class KopisSyncServiceTest {
     @Autowired
     KopisProperties properties;
     @Autowired
-    ConcertBulkRepository concertBulkRepository;
+    ConcertKopisRepository concertKopisRepository;
     @Autowired
     TransactionTemplate transactionTemplate;
     @Autowired
@@ -48,7 +48,7 @@ class KopisSyncServiceTest {
         // @MockitoBean을 쓰면 이 테스트만을 위한 컨테이너가 한 벌 더 뜬다
         KopisClient kopisClient = mock(KopisClient.class);
         KopisSyncService kopisSyncService = new KopisSyncService(
-                properties, kopisClient, concertRepository, concertBulkRepository, transactionTemplate, event -> { });
+                properties, kopisClient, concertRepository, concertKopisRepository, transactionTemplate, event -> { });
         when(kopisClient.fetchAll(any(), any()))
                 .thenReturn(List.of(concert("동기화테스트 이전")))
                 .thenReturn(List.of(concert("동기화테스트 이후")));
