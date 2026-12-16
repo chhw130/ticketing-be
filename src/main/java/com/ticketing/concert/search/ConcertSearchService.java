@@ -17,7 +17,7 @@ import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
-/** MySQL의 공연을 검색 인덱스에 맞춰 두고 검색한다. Elasticsearch가 멈춰도 다른 기능은 그대로 동작한다. */
+
 @Slf4j
 @Service
 public class ConcertSearchService {
@@ -34,14 +34,13 @@ public class ConcertSearchService {
         this.enabled = enabled;
     }
 
-    /** 검색할 수 없는 상태면 비어 있다. */
     public Optional<ConcertSearchResult> search(
             ConcertStatus status, String keyword, LocalDate today, int page, int size) {
         if (!enabled) return Optional.empty();
         try {
             return Optional.of(index.search(status, keyword, today, page, size));
         } catch (IOException | ElasticsearchException e) {
-            log.warn("Elasticsearch 검색 실패. MySQL로 검색한다: {}", e.getMessage());
+            log.warn("Elasticsearch 검색 실패. MySQL로 조회한다: {}", e.getMessage());
             return Optional.empty();
         }
     }
@@ -51,6 +50,7 @@ public class ConcertSearchService {
     public void rebuildInBackground() {
         runInBackground(this::rebuild);
     }
+
 
     private void rebuild() throws IOException {
         rebuildLock.lock();

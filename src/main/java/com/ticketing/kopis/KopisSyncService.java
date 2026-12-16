@@ -34,7 +34,6 @@ public class KopisSyncService {
 
     private final AtomicBoolean running = new AtomicBoolean();
 
-    // 새벽에 서버가 꺼져 있었을 수 있어 시작할 때도 확인한다.
     // 스케줄러 스레드를 대기열과 함께 쓰므로, 오래 걸리는 동기화는 별도 스레드에서 돌린다
     @EventListener(ApplicationReadyEvent.class)
     @Scheduled(cron = "0 0 4 * * *")
