@@ -48,9 +48,15 @@ public class ConcertSearchService {
     // 서버가 꺼져 있던 동안 어긋난 내용도 시작할 때 맞춰진다
     @EventListener({ApplicationReadyEvent.class, KopisSyncedEvent.class})
     public void rebuildInBackground() {
-        runInBackground(this::rebuild);
+        if (!enabled) return;
+        Thread.startVirtualThread(() -> {
+            try {
+                rebuild();
+            } catch (IOException | RuntimeException e) {
+                log.warn("공연 검색 인덱스를 갱신하지 못했다. 다음 전체 갱신 때 맞춰진다: {}", e.getMessage());
+            }
+        });
     }
-
 
     private void rebuild() throws IOException {
         rebuildLock.lock();
@@ -62,20 +68,5 @@ public class ConcertSearchService {
         } finally {
             rebuildLock.unlock();
         }
-    }
-
-    private void runInBackground(IndexTask task) {
-        if (!enabled) return;
-        Thread.startVirtualThread(() -> {
-            try {
-                task.run();
-            } catch (IOException | RuntimeException e) {
-                log.warn("공연 검색 인덱스를 갱신하지 못했다. 다음 전체 갱신 때 맞춰진다: {}", e.getMessage());
-            }
-        });
-    }
-
-    private interface IndexTask {
-        void run() throws IOException;
     }
 }

@@ -37,7 +37,7 @@ public class ConcertSearchIndex {
     public ConcertSearchResult search(ConcertStatus status, String keyword, LocalDate today, int page, int size)
             throws IOException {
         BoolQuery.Builder query = new BoolQuery.Builder()
-                // 단어가 공연명·장소·지역에 나뉘어 있어도 모두 들어 있으면 찾는다.
+                // 단어가 공연명/장소/지역에 나뉘어 있어도 모두 들어 있으면 찾는다.
                 .should(s -> s.multiMatch(m -> m
                         .query(keyword)
                         .type(TextQueryType.CrossFields)
@@ -102,7 +102,6 @@ public class ConcertSearchIndex {
         entries.forEach(entry -> bulk.operations(o -> o.index(i -> i
                 .id(entry.getKey().toString()).document(entry.getValue()))));
         BulkResponse response = client.bulk(bulk.build());
-        // 일부만 실패해도 요청 자체는 성공으로 온다
         if (response.errors()) throw new IOException("공연 일부를 색인하지 못했습니다: " + index);
     }
 }
