@@ -21,10 +21,7 @@ import static com.ticketing.concert.domain.QConcert.concert;
 public class ConcertQueryRepository {
 
     private final JPAQueryFactory queryFactory;
-
-    /**
-     * status와 title은 없으면(null) 조건에서 빠진다.
-     */
+    
     public Page<Concert> search(ConcertStatus status, String title, LocalDate today, Pageable pageable) {
         BooleanExpression[] conditions = {hasStatus(status, today), titleContains(title)};
 

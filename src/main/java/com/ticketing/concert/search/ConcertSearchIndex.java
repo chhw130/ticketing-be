@@ -46,6 +46,7 @@ public class ConcertSearchIndex {
                 // 단어로 쪼개지지 않는 일부 글자만 입력해도 공연명에서 찾는다
                 .should(s -> s.match(m -> m.field("title.compact").query(keyword).operator(Operator.And)))
                 .minimumShouldMatch("1");
+
         filterByStatus(query, status, today.toString());
 
         SearchResponse<Void> response = client.search(s -> s
@@ -58,12 +59,12 @@ public class ConcertSearchIndex {
                 .from((page - 1) * size)
                 .size(size), Void.class);
 
-        return new ConcertSearchResult(
-                response.hits().hits().stream().map(hit -> Long.valueOf(hit.id())).toList(),
-                response.hits().total().value());
+        List<Long> list = response.hits().hits().stream().map(hit -> Long.valueOf(hit.id())).toList();
+        long value = response.hits().total().value();
+
+        return new ConcertSearchResult(list, value);
     }
 
-    // ConcertStatus.of와 같은 기준이어야 한다
     private void filterByStatus(BoolQuery.Builder query, ConcertStatus status, String today) {
         if (status == null) return;
         switch (status) {
@@ -75,9 +76,6 @@ public class ConcertSearchIndex {
         }
     }
 
-    /**
-     * 새 인덱스를 다 채운 뒤 별칭을 옮긴다. 그동안 검색은 이전 인덱스로 계속된다.
-     */
     public void replaceAll(Map<Long, ConcertDocument> documents) throws IOException {
         String newIndex = alias + "-" + System.currentTimeMillis();
         try (InputStream definition = new ClassPathResource("elasticsearch/concerts.json").getInputStream()) {
@@ -87,6 +85,7 @@ public class ConcertSearchIndex {
         for (int from = 0; from < entries.size(); from += BULK_SIZE) {
             saveAll(newIndex, entries.subList(from, Math.min(from + BULK_SIZE, entries.size())));
         }
+
         client.indices().refresh(r -> r.index(newIndex));
 
         Set<String> indices = client.indices().get(g -> g.index(alias + "-*")).indices().keySet();
@@ -102,6 +101,9 @@ public class ConcertSearchIndex {
         entries.forEach(entry -> bulk.operations(o -> o.index(i -> i
                 .id(entry.getKey().toString()).document(entry.getValue()))));
         BulkResponse response = client.bulk(bulk.build());
-        if (response.errors()) throw new IOException("공연 일부를 색인하지 못했습니다: " + index);
+
+        if (response.errors()) {
+            throw new IOException("공연 일부를 색인하지 못했습니다: " + index);
+        }
     }
 }

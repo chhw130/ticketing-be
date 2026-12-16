@@ -36,9 +36,6 @@ public class ConcertService {
     private final ConcertQueryRepository concertQueryRepository;
     private final ConcertSearchService concertSearchService;
 
-    /**
-     * @param page 1부터 시작하는 페이지 번호
-     */
     public PageResponse<ConcertResponse> search(ConcertStatus status, String keyword, int page, int size) {
         LocalDate today = LocalDate.now();
         Pageable pageable = PageRequest.of(page - 1, size);
@@ -63,6 +60,5 @@ public class ConcertService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CONCERT_NOT_FOUND, "id=" + id));
         return ConcertResponse.from(concert);
     }
-
 
 }
