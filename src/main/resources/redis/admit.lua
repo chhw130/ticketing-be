@@ -1,6 +1,7 @@
 -- 오래된 자리를 비우고, 빈자리만큼 대기열 앞에서부터 입장시킨다.
 -- 대기열에서 꺼낸 사람이 입장 목록에 들어가기 전의 틈이 없도록 한 번에 실행한다.
--- KEYS: waiting, active, sequence, live, admitted  ARGV: now, expiresAt, capacity, scheduleId, admittedTtlSeconds
+-- KEYS: waiting, active, sequence, live, admitted
+-- ARGV: now, expiresAt, capacity, scheduleId, admittedTtlSeconds
 redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])
 
 local admitted = {}

@@ -1,15 +1,21 @@
 package com.ticketing.queue.service;
 
+import com.ticketing.concert.domain.Schedule;
+import com.ticketing.concert.repository.ScheduleRepository;
+import com.ticketing.global.error.BusinessException;
+import com.ticketing.global.error.ErrorCode;
 import com.ticketing.queue.config.QueueProperties;
 import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.dto.QueueStatusResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -39,8 +45,25 @@ public class QueueService {
 
     private final StringRedisTemplate redis;
     private final QueueProperties properties;
+    private final ScheduleRepository scheduleRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    /** 새로 줄을 섰으면 도착 순서를 반환한다. 이미 줄 서 있거나 입장한 상태면 자리를 유지하고 비어 있는 값을 반환한다. */
+    public QueueStatusResponse enterMember(Long scheduleId, Long memberId) {
+        LocalDateTime now = LocalDateTime.now();
+        Schedule schedule = scheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SCHEDULE_NOT_FOUND, "id=" + scheduleId));
+        if (!schedule.isPractice()) throw new BusinessException(ErrorCode.QUEUE_NOT_USED);
+        if (!schedule.isOpen(now)) throw new BusinessException(ErrorCode.TICKET_NOT_OPEN);
+
+        Participant participant = Participant.ofMember(memberId);
+        enter(scheduleId, participant).ifPresent(order ->
+                eventPublisher.publishEvent(new QueueEnteredEvent(scheduleId, memberId, order, now)));
+        return getStatus(scheduleId, participant);
+    }
+
+    /**
+     * 새로 줄을 섰으면 도착 순서를 반환한다. 이미 줄 서 있거나 입장한 상태면 자리를 유지하고 비어 있는 값을 반환한다.
+     */
     public OptionalLong enter(Long scheduleId, Participant participant) {
         Long order = redis.execute(
                 ENTER_SCRIPT,
@@ -52,36 +75,45 @@ public class QueueService {
 
     public QueueStatusResponse getStatus(Long scheduleId, Participant participant) {
         // 조회 사이에 입장하더라도 놓치지 않도록 대기 → 입장 순서로 확인한다
-        Long rank = redis.opsForZSet().rank(waitingKey(scheduleId), participant.key());
+        Long rank = redis.opsForZSet().rank(key(scheduleId, "waiting"), participant.key());
         if (rank != null) {
-            Long waitingCount = redis.opsForZSet().zCard(waitingKey(scheduleId));
+            Long waitingCount = redis.opsForZSet().zCard(key(scheduleId, "waiting"));
             return QueueStatusResponse.waiting(rank + 1, Math.max(rank + 1, waitingCount));
         }
         return isAdmitted(scheduleId, participant) ? QueueStatusResponse.admitted() : QueueStatusResponse.notEntered();
     }
 
     public boolean isAdmitted(Long scheduleId, Participant participant) {
-        return Boolean.TRUE.equals(redis.opsForSet().isMember(admittedKey(scheduleId), participant.key()));
+        return Boolean.TRUE.equals(redis.opsForSet().isMember(key(scheduleId, "admitted"), participant.key()));
     }
 
-    /** 자리를 비우고 나간다. 다시 예매하려면 줄을 새로 서야 한다. */
+    /**
+     * 자리를 비우고 나간다. 다시 예매하려면 줄을 새로 서야 한다.
+     */
     public void leave(Long scheduleId, Participant participant) {
-        redis.opsForZSet().remove(activeKey(scheduleId), participant.key());
-        redis.opsForSet().remove(admittedKey(scheduleId), participant.key());
+        redis.opsForZSet().remove(key(scheduleId, "active"), participant.key());
+        redis.opsForSet().remove(key(scheduleId, "admitted"), participant.key());
     }
 
-    /** 빈자리만큼 앞에서부터 입장시키고, 이번에 입장한 사람을 반환한다. */
+    /**
+     * 빈자리만큼 앞에서부터 입장시키고, 이번에 입장한 사람을 반환한다.
+     */
     @SuppressWarnings("unchecked")
     public List<Participant> admit(Long scheduleId) {
         long now = System.currentTimeMillis();
+
+        String expiredAt = String.valueOf(now + properties.slotTtl().toMillis());
+        String capacity = String.valueOf(properties.capacity());
+        String admittedTtlSeconds = String.valueOf(ADMITTED_TTL.toSeconds());
+
         List<String> admitted = redis.execute(
                 ADMIT_SCRIPT,
                 keys(scheduleId),
                 String.valueOf(now),
-                String.valueOf(now + properties.slotTtl().toMillis()),
-                String.valueOf(properties.capacity()),
+                expiredAt,
+                capacity,
                 scheduleId.toString(),
-                String.valueOf(ADMITTED_TTL.toSeconds()));
+                admittedTtlSeconds);
         return admitted.stream().map(Participant::new).toList();
     }
 
@@ -91,22 +123,11 @@ public class QueueService {
 
     private List<String> keys(Long scheduleId) {
         return List.of(
-                waitingKey(scheduleId), activeKey(scheduleId), sequenceKey(scheduleId), LIVE_KEY, admittedKey(scheduleId));
+                key(scheduleId, "waiting"), key(scheduleId, "active"), key(scheduleId, "sequence"),
+                LIVE_KEY, key(scheduleId, "admitted"));
     }
 
-    private String waitingKey(Long scheduleId) {
-        return "queue:" + scheduleId + ":waiting";
-    }
-
-    private String activeKey(Long scheduleId) {
-        return "queue:" + scheduleId + ":active";
-    }
-
-    private String admittedKey(Long scheduleId) {
-        return "queue:" + scheduleId + ":admitted";
-    }
-
-    private String sequenceKey(Long scheduleId) {
-        return "queue:" + scheduleId + ":sequence";
+    private String key(Long scheduleId, String name) {
+        return "queue:" + scheduleId + ":" + name;
     }
 }

@@ -4,7 +4,6 @@ import com.ticketing.global.common.ApiResult;
 import com.ticketing.member.service.CurrentMember;
 import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.dto.QueueStatusResponse;
-import com.ticketing.queue.service.QueueEntryService;
 import com.ticketing.queue.service.QueueService;
 import com.ticketing.queue.service.QueueStreamService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +22,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequiredArgsConstructor
 public class QueueController {
 
-    private final QueueEntryService queueEntryService;
     private final QueueService queueService;
     private final QueueStreamService queueStreamService;
     private final CurrentMember currentMember;
@@ -32,7 +30,7 @@ public class QueueController {
     @ApiResponse(responseCode = "409", description = "오픈 전이거나 대기열을 쓰지 않는 회차")
     @PostMapping
     public ApiResult<QueueStatusResponse> enter(@PathVariable Long scheduleId) {
-        return ApiResult.of("대기열 진입", queueEntryService.enter(scheduleId, currentMember.getId()));
+        return ApiResult.of("대기열 진입", queueService.enterMember(scheduleId, currentMember.getId()));
     }
 
     @Operation(summary = "내 대기 상태 조회")

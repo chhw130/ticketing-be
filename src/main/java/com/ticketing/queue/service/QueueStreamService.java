@@ -27,10 +27,11 @@ public class QueueStreamService {
 
     private final QueueService queueService;
 
-    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
-
     private record Subscriber(Long scheduleId, Participant participant, SseEmitter emitter, AtomicBoolean sending) {
     }
+    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
+
+
 
     public SseEmitter subscribe(Long scheduleId, Participant participant) {
         SseEmitter emitter = new SseEmitter(NO_TIMEOUT);
