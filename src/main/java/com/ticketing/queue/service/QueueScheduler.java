@@ -16,6 +16,7 @@ public class QueueScheduler {
     private final QueueStreamService queueStreamService;
     private final ApplicationEventPublisher eventPublisher;
 
+    // TODO redis를 여러번 조회하지 않고 한번 조회로 대기열 상태 처리하기
     @Scheduled(fixedRateString = "${queue.admit-interval}")
     public void admitAll() {
         for (String id : queueService.findLiveScheduleIds()) {

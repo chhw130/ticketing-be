@@ -36,19 +36,18 @@ public class QueueController {
     @Operation(summary = "내 대기 상태 조회")
     @GetMapping
     public ApiResult<QueueStatusResponse> getStatus(@PathVariable Long scheduleId) {
-        return ApiResult.of("조회 성공", queueService.getStatus(scheduleId, me()));
+        Participant participant = Participant.ofMember(currentMember.getId());
+        return ApiResult.of("조회 성공", queueService.getStatus(scheduleId, participant));
     }
 
     @Operation(summary = "대기 순번 실시간 수신 (SSE)", description = "1초마다 status 이벤트를 보낸다. 대기가 끝나면 연결을 닫는다")
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> stream(@PathVariable Long scheduleId) {
+        Participant participant = Participant.ofMember(currentMember.getId());
         return ResponseEntity.ok()
                 // 프록시(Next.js)가 압축하면 이벤트가 모였다가 한꺼번에 나가므로 변형을 막는다
                 .cacheControl(CacheControl.noCache().noTransform())
-                .body(queueStreamService.subscribe(scheduleId, me()));
+                .body(queueStreamService.subscribe(scheduleId, participant));
     }
 
-    private Participant me() {
-        return Participant.ofMember(currentMember.getId());
-    }
 }

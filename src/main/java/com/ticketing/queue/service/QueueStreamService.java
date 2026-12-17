@@ -29,8 +29,8 @@ public class QueueStreamService {
 
     private record Subscriber(Long scheduleId, Participant participant, SseEmitter emitter, AtomicBoolean sending) {
     }
-    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
 
+    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
 
 
     public SseEmitter subscribe(Long scheduleId, Participant participant) {
@@ -43,20 +43,28 @@ public class QueueStreamService {
         return emitter;
     }
 
-    /** 느린 연결이 스케줄러나 다른 사람을 막지 않도록 각자 별도 스레드에서 보낸다. */
+    /**
+     * 느린 연결이 스케줄러나 다른 사람을 막지 않도록 각자 별도 스레드에서 보낸다.
+     */
     public void broadcast() {
         subscribers.forEach(subscriber -> Thread.startVirtualThread(() -> send(subscriber)));
     }
 
     private void send(Subscriber subscriber) {
         // 이전 전송이 아직 끝나지 않았으면 이번 순번은 건너뛴다
-        if (!subscriber.sending().compareAndSet(false, true)) return;
+        // ex : 인터넷이 느린 사용자
+        boolean isSent = subscriber.sending().compareAndSet(false, true);
+        if (!isSent) {
+            return;
+        }
         SseEmitter emitter = subscriber.emitter();
         try {
             QueueStatusResponse status = queueService.getStatus(subscriber.scheduleId(), subscriber.participant());
             emitter.send(SseEmitter.event().name(STATUS_EVENT).data(status, MediaType.APPLICATION_JSON));
-            if (status.state() != QueueState.WAITING) emitter.complete();
-        } catch (IOException | IllegalStateException e) {
+            if (status.state() != QueueState.WAITING) {
+                emitter.complete();
+            }
+        } catch (IOException e) {
             // 브라우저가 연결을 끊었거나 이미 닫힌 연결
             subscribers.remove(subscriber);
         } catch (RuntimeException e) {
