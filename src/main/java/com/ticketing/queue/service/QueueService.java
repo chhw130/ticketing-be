@@ -24,8 +24,7 @@ import java.util.Set;
  * 회차별 대기열. 모든 상태를 Redis에만 두어, 대기 중인 사람이 아무리 많아도 DB를 조회하지 않는다.
  * <ul>
  *   <li>waiting: 줄 선 사람 (점수 = 도착 순서)</li>
- *   <li>active: 입장 자리를 차지한 사람 (점수 = 자리를 넘길 시각)</li>
- *   <li>admitted: 예매할 수 있는 사람. 자리를 넘긴 뒤에도 남는다</li>
+ *   <li>entered: 입장해 예매할 수 있는 사람 (점수 = 자리를 넘길 시각). 그 시각 전까지만 입장 정원을 차지하고, 지난 뒤에도 예매할 수 있다</li>
  *   <li>live: 줄이나 입장한 사람이 있는 회차 목록</li>
  * </ul>
  */
@@ -34,7 +33,7 @@ import java.util.Set;
 public class QueueService {
 
     private static final String LIVE_KEY = "queue:live";
-    private static final Duration ADMITTED_TTL = Duration.ofDays(1);
+    private static final Duration ENTERED_TTL = Duration.ofDays(1);
 
     private static final RedisScript<Long> ENTER_SCRIPT =
             RedisScript.of(new ClassPathResource("redis/enter.lua"), Long.class);
@@ -83,16 +82,8 @@ public class QueueService {
         return isAdmitted(scheduleId, participant) ? QueueStatusResponse.admitted() : QueueStatusResponse.notEntered();
     }
 
-    public boolean isAdmitted(Long scheduleId, Participant participant) {
-        return Boolean.TRUE.equals(redis.opsForSet().isMember(key(scheduleId, "admitted"), participant.key()));
-    }
-
-    /**
-     * 자리를 비우고 나간다. 다시 예매하려면 줄을 새로 서야 한다.
-     */
-    public void leave(Long scheduleId, Participant participant) {
-        redis.opsForZSet().remove(key(scheduleId, "active"), participant.key());
-        redis.opsForSet().remove(key(scheduleId, "admitted"), participant.key());
+    public Set<String> findLiveScheduleIds() {
+        return redis.opsForSet().members(LIVE_KEY);
     }
 
     /**
@@ -104,7 +95,7 @@ public class QueueService {
 
         String expiredAt = String.valueOf(now + properties.slotTtl().toMillis());
         String capacity = String.valueOf(properties.capacity());
-        String admittedTtlSeconds = String.valueOf(ADMITTED_TTL.toSeconds());
+        String enteredTtlSeconds = String.valueOf(ENTERED_TTL.toSeconds());
 
         List<String> admitted = redis.execute(
                 ADMIT_SCRIPT,
@@ -113,18 +104,20 @@ public class QueueService {
                 expiredAt,
                 capacity,
                 scheduleId.toString(),
-                admittedTtlSeconds);
+                enteredTtlSeconds);
         return admitted.stream().map(Participant::new).toList();
     }
 
-    public Set<String> findLiveScheduleIds() {
-        return redis.opsForSet().members(LIVE_KEY);
+    public boolean isAdmitted(Long scheduleId, Participant participant) {
+        return redis.opsForZSet().score(key(scheduleId, "entered"), participant.key()) != null;
+    }
+
+    public void leave(Long scheduleId, Participant participant) {
+        redis.opsForZSet().remove(key(scheduleId, "entered"), participant.key());
     }
 
     private List<String> keys(Long scheduleId) {
-        return List.of(
-                key(scheduleId, "waiting"), key(scheduleId, "active"), key(scheduleId, "sequence"),
-                LIVE_KEY, key(scheduleId, "admitted"));
+        return List.of(key(scheduleId, "waiting"), key(scheduleId, "entered"), key(scheduleId, "sequence"), LIVE_KEY);
     }
 
     private String key(Long scheduleId, String name) {
