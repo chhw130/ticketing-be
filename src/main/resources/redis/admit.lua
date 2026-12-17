@@ -1,7 +1,7 @@
 -- 빈자리만큼 대기열 앞에서부터 입장시킨다.
 -- 대기열에서 꺼낸 사람이 입장 목록에 들어가기 전의 틈이 없도록 한 번에 실행한다.
--- KEYS: waiting, entered, sequence, live
--- ARGV: now, expiresAt, capacity, scheduleId, enteredTtlSeconds
+-- KEYS: waiting, admitted, sequence, live
+-- ARGV: now, expiresAt, capacity, scheduleId, admittedTtlSeconds
 
 -- 자리를 넘길 시각이 지나지 않은 사람만 자리를 차지한다. 지난 사람도 지우지 않아 계속 예매할 수 있다
 local occupied = redis.call('ZCOUNT', KEYS[2], '(' .. ARGV[1], '+inf')
