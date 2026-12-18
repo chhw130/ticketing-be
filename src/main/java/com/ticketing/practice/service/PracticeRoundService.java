@@ -2,6 +2,7 @@ package com.ticketing.practice.service;
 
 import com.ticketing.concert.domain.Concert;
 import com.ticketing.concert.domain.Schedule;
+import com.ticketing.concert.domain.Seat;
 import com.ticketing.concert.repository.ConcertRepository;
 import com.ticketing.concert.repository.ScheduleRepository;
 import com.ticketing.concert.repository.SeatBulkRepository;
@@ -15,8 +16,8 @@ import com.ticketing.practice.dto.PracticeResultResponse;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.dto.UpcomingPracticeResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
-import lombok.RequiredArgsConstructor;
 import com.ticketing.queue.service.QueueEnteredEvent;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Limit;
@@ -44,7 +45,9 @@ public class PracticeRoundService {
     private final MemberRepository memberRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    /** @param concertId null이면 공연 없이 시작한다 */
+    /**
+     * @param concertId null이면 공연 없이 시작한다
+     */
     @Transactional
     public PracticeRoundResponse start(Long concertId, int botCount, LocalDateTime openAt) {
         Concert concert = concertId == null ? null : concertRepository.findById(concertId)
@@ -54,7 +57,8 @@ public class PracticeRoundService {
                 Schedule.practiceOf(concert, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
         ensureBotMembers();
-        seatBulkRepository.insertAll(PracticeSeatPlan.createSeats(schedule));
+        List<Seat> seats = PracticeSeatPlan.createSeats(schedule);
+        seatBulkRepository.insertAll(seats);
 
         PracticeRound round = practiceRoundRepository.save(new PracticeRound(schedule, botCount));
 
@@ -100,7 +104,9 @@ public class PracticeRoundService {
                 .ifPresent(round -> round.recordQueueEntry(event.arrivalOrder(), event.enteredAt()));
     }
 
-    /** 입장한 봇이 예매할 때 쓰는 회원. 봇 수만큼 만들지 않고 정해진 인원을 돌려 쓴다. */
+    /**
+     * 입장한 봇이 예매할 때 쓰는 회원. 봇 수만큼 만들지 않고 정해진 인원을 돌려 쓴다.
+     */
     public List<Long> findBotMemberIds() {
         return memberRepository.findByIsBotTrueOrderByIdAsc(Limit.of(BOT_MEMBER_POOL_SIZE)).stream()
                 .map(Member::getId)
