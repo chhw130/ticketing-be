@@ -38,7 +38,7 @@ class ReservationConcurrencyTest {
     private static final int PEOPLE = 100;
 
     @Autowired
-    ReservationService reservationService;
+    ReservationWriter reservationWriter;
     @Autowired
     ConcertRepository concertRepository;
     @Autowired
@@ -89,7 +89,7 @@ class ReservationConcurrencyTest {
             pool.submit(() -> {
                 try {
                     start.await();
-                    reservationService.reserve(member.getId(), seat.getId());
+                    reservationWriter.save(member.getId(), seat.getId());
                     success.incrementAndGet();
                 } catch (BusinessException e) {
                     if (e.getErrorCode() == ErrorCode.SEAT_ALREADY_RESERVED) alreadyReserved.incrementAndGet();
@@ -120,16 +120,16 @@ class ReservationConcurrencyTest {
 
     @Test
     void 취소된_좌석은_다시_예매할_수_있고_그_뒤에는_또_막힌다() {
-        Long firstId = reservationService.reserve(members.get(0).getId(), seat.getId());
+        Long firstId = reservationWriter.save(members.get(0).getId(), seat.getId());
         Reservation first = reservationRepository.findById(firstId).orElseThrow();
         first.cancel();
         reservationRepository.save(first);
 
-        reservationService.reserve(members.get(1).getId(), seat.getId());
+        reservationWriter.save(members.get(1).getId(), seat.getId());
 
         assertThat(findReservations()).extracting(Reservation::getStatus)
                 .containsExactlyInAnyOrder(ReserveStatus.CANCELED, ReserveStatus.CONFIRMED);
-        assertThatThrownBy(() -> reservationService.reserve(members.get(2).getId(), seat.getId()))
+        assertThatThrownBy(() -> reservationWriter.save(members.get(2).getId(), seat.getId()))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.SEAT_ALREADY_RESERVED);

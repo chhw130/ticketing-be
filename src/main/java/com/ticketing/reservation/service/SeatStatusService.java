@@ -11,6 +11,7 @@ import com.ticketing.reservation.dto.ScheduleSectionsResponse;
 import com.ticketing.reservation.dto.SeatDisplayStatus;
 import com.ticketing.reservation.dto.SeatStatusResponse;
 import com.ticketing.reservation.repository.ReservationRepository;
+import com.ticketing.reservation.repository.SeatHoldStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Limit;
@@ -32,7 +33,7 @@ public class SeatStatusService {
 	private final ScheduleRepository scheduleRepository;
 	private final SeatRepository seatRepository;
 	private final ReservationRepository reservationRepository;
-	private final SeatHoldService seatHoldService;
+	private final SeatHoldStore seatHoldStore;
 
 	public ScheduleSeatsResponse findSeats(Long scheduleId) {
 		return findSeats(scheduleId, LocalDateTime.now());
@@ -78,7 +79,7 @@ public class SeatStatusService {
 
 	private ScheduleSeatsResponse toResponse(
 			Schedule schedule, LocalDateTime now, List<Seat> seats, Set<Long> soldSeatIds) {
-		Set<Long> heldSeatIds = seatHoldService.findHeldSeatIds(seats.stream().map(Seat::getId).toList());
+		Set<Long> heldSeatIds = seatHoldStore.findHeldSeatIds(seats.stream().map(Seat::getId).toList());
 		List<SeatStatusResponse> seatResponses = seats.stream()
 				.map(seat -> SeatStatusResponse.of(seat, toStatus(seat.getId(), soldSeatIds, heldSeatIds)))
 				.toList();

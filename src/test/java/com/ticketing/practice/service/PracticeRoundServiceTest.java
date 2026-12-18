@@ -20,7 +20,7 @@ import com.ticketing.practice.repository.PracticeRoundRepository;
 import com.ticketing.queue.service.QueueEnteredEvent;
 import com.ticketing.reservation.dto.SeatStatusResponse;
 import com.ticketing.reservation.dto.SectionStatusResponse;
-import com.ticketing.reservation.service.ReservationService;
+import com.ticketing.reservation.service.ReservationWriter;
 import com.ticketing.reservation.service.SeatStatusService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class PracticeRoundServiceTest {
     @Autowired
     PracticeRoundRepository practiceRoundRepository;
     @Autowired
-    ReservationService reservationService;
+    ReservationWriter reservationWriter;
     @Autowired
     SeatStatusService seatStatusService;
     @Autowired
@@ -118,7 +118,7 @@ class PracticeRoundServiceTest {
         Long seatId = seatStatusService.findSeats(round.scheduleId()).seats().getFirst().seatId();
 
         assertThat(round.ticketOpenAt()).isAfter(LocalDateTime.now());
-        assertThatThrownBy(() -> reservationService.reserve(member.getId(), seatId))
+        assertThatThrownBy(() -> reservationWriter.save(member.getId(), seatId))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.TICKET_NOT_OPEN);
@@ -145,8 +145,8 @@ class PracticeRoundServiceTest {
     void 예매에_성공하면_좌석과_걸린_시간과_순서가_결과에_나온다() {
         PracticeRound round = savedOpenedRound();
         Member bot = memberRepository.save(new Member("먼저온봇", true));
-        reservationService.reserve(bot.getId(), seatId(round, 0));
-        reservationService.reserve(member.getId(), seatId(round, 1));
+        reservationWriter.save(bot.getId(), seatId(round, 0));
+        reservationWriter.save(member.getId(), seatId(round, 1));
 
         PracticeResultResponse result = practiceRoundService.findResult(member.getId(), round.getId());
 
@@ -175,11 +175,11 @@ class PracticeRoundServiceTest {
         PracticeRound round = savedOpenedRound();
         Member bot = memberRepository.save(new Member("먼저온봇", true));
 
-        reservationService.reserve(bot.getId(), seatId(round, 0));
+        reservationWriter.save(bot.getId(), seatId(round, 0));
         assertThat(practiceRoundService.findResult(member.getId(), round.getId()).status())
                 .isEqualTo(PracticeResultStatus.IN_PROGRESS);
 
-        reservationService.reserve(bot.getId(), seatId(round, 1));
+        reservationWriter.save(bot.getId(), seatId(round, 1));
         PracticeResultResponse result = practiceRoundService.findResult(member.getId(), round.getId());
         assertThat(result.status()).isEqualTo(PracticeResultStatus.FAILED);
         assertThat(result.reserved()).isNull();
@@ -189,8 +189,8 @@ class PracticeRoundServiceTest {
     void 최근_기록은_최신순이고_여러_좌석을_예매해도_한_줄이다() {
         PracticeRound first = savedOpenedRound();
         PracticeRound second = savedOpenedRound();
-        reservationService.reserve(member.getId(), seatId(first, 0));
-        reservationService.reserve(member.getId(), seatId(first, 1));
+        reservationWriter.save(member.getId(), seatId(first, 0));
+        reservationWriter.save(member.getId(), seatId(first, 1));
 
         assertThat(practiceRoundService.findRecentResults(member.getId()))
                 .extracting(PracticeResultResponse::id)

@@ -1,4 +1,4 @@
-package com.ticketing.reservation.service;
+package com.ticketing.reservation.repository;
 
 import com.ticketing.queue.domain.Participant;
 import com.ticketing.reservation.config.SeatHoldProperties;
@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
@@ -17,9 +17,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * 예매를 확정하기 전까지 좌석을 잠시 잡아 둔다. 빠르게 걸러 주는 역할이고, 중복 예매는 DB가 최종으로 막는다.
  */
-@Service
+@Component
 @RequiredArgsConstructor
-public class SeatHoldService {
+public class SeatHoldStore {
 
     private static final String SEAT_KEY_PREFIX = "hold:seat:";
 

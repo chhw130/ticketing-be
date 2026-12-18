@@ -22,7 +22,6 @@ final class BotThreads {
         });
     }
 
-    @FunctionalInterface
     interface BotAction {
         void run() throws Exception;
     }

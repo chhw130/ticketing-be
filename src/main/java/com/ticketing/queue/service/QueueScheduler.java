@@ -23,9 +23,11 @@ public class QueueScheduler {
             Long scheduleId = Long.valueOf(id);
             List<Participant> admitted = queueService.admit(scheduleId);
             if (!admitted.isEmpty()) {
+                // bot 전용
                 eventPublisher.publishEvent(new QueueAdmittedEvent(scheduleId, admitted));
             }
         }
+        // 실제 티켓팅 사람
         queueStreamService.broadcast();
     }
 }

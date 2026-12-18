@@ -55,10 +55,14 @@ public class BotTicketing {
     private void reserveAnySeat(Long scheduleId, Participant bot, Long memberId) throws InterruptedException {
         while (true) {
             Optional<Long> seatId = seatStatusService.findRandomAvailableSeatId(scheduleId);
-            if (seatId.isEmpty()) return;
+            if (seatId.isEmpty()) {
+                return;
+            }
 
             Thread.sleep(BotTiming.reactionMs());
-            if (!hold(bot, seatId.get())) continue;
+            if (!hold(bot, seatId.get())) {
+                continue;
+            }
 
             Thread.sleep(BotTiming.confirmMs());
             ticketingService.reserve(bot, memberId, seatId.get());

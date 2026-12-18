@@ -1,4 +1,4 @@
-package com.ticketing.reservation.service;
+package com.ticketing.reservation.repository;
 
 import com.ticketing.TestcontainersConfig;
 import com.ticketing.queue.domain.Participant;
@@ -21,12 +21,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SeatHoldConcurrencyTest {
 
     @Autowired
-    SeatHoldService seatHoldService;
+    SeatHoldStore seatHoldStore;
 
     @Test
     void 백_명이_동시에_같은_좌석을_골라도_한_명만_선점한다() throws Exception {
         List<Callable<Boolean>> attempts = IntStream.rangeClosed(1, 100)
-                .<Callable<Boolean>>mapToObj(i -> () -> seatHoldService.hold(999_997L, 999_997L, Participant.ofBot(i)))
+                .<Callable<Boolean>>mapToObj(i -> () -> seatHoldStore.hold(999_997L, 999_997L, Participant.ofBot(i)))
                 .toList();
 
         int succeeded = 0;

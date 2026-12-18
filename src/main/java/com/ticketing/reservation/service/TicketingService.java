@@ -10,6 +10,7 @@ import com.ticketing.queue.service.QueueService;
 import com.ticketing.reservation.domain.ReserveStatus;
 import com.ticketing.reservation.dto.SeatHoldResponse;
 import com.ticketing.reservation.repository.ReservationRepository;
+import com.ticketing.reservation.repository.SeatHoldStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,7 +19,7 @@ import java.util.Optional;
 
 /**
  * 입장 확인 → 좌석 선점 → 예매 확정 → 자리 반납. 대기열을 쓰지 않는 회차는 입장 확인 없이 진행한다.
- * {@link ReservationService#reserve}는 좌석 락이 트랜잭션의 첫 조회여야 하므로, 여기에는 @Transactional을 붙이지 않는다.
+ * {@link ReservationWriter#save}는 좌석 락이 트랜잭션의 첫 조회여야 하므로, 여기에는 @Transactional을 붙이지 않는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -28,8 +29,8 @@ public class TicketingService {
     private final SeatRepository seatRepository;
     private final ReservationRepository reservationRepository;
     private final QueueService queueService;
-    private final SeatHoldService seatHoldService;
-    private final ReservationService reservationService;
+    private final SeatHoldStore seatHoldStore;
+    private final ReservationWriter reservationWriter;
 
     public SeatHoldResponse hold(Participant participant, Long seatId) {
         Schedule schedule = getScheduleOf(seatId);
@@ -39,7 +40,7 @@ public class TicketingService {
 
         checkAdmitted(schedule, participant);
 
-        boolean isHold = seatHoldService.hold(schedule.getId(), seatId, participant);
+        boolean isHold = seatHoldStore.hold(schedule.getId(), seatId, participant);
         if (!isHold) {
             throw new BusinessException(ErrorCode.SEAT_ALREADY_HELD, "seatId=" + seatId);
         }
@@ -47,7 +48,7 @@ public class TicketingService {
         boolean isReserved = reservationRepository.existsBySeatIdAndStatusNot(seatId, ReserveStatus.CANCELED);
 
         if (isReserved) {
-            seatHoldService.release(schedule.getId(), seatId, participant);
+            seatHoldStore.release(schedule.getId(), seatId, participant);
             throw new BusinessException(ErrorCode.SEAT_ALREADY_RESERVED, "seatId=" + seatId);
         }
         return findHold(schedule.getId(), participant)
@@ -55,28 +56,28 @@ public class TicketingService {
     }
 
     public Optional<SeatHoldResponse> findHold(Long scheduleId, Participant participant) {
-        return seatHoldService.findHeldSeatId(scheduleId, participant)
-                .filter(seatId -> seatHoldService.isHeldBy(seatId, participant))
+        return seatHoldStore.findHeldSeatId(scheduleId, participant)
+                .filter(seatId -> seatHoldStore.isHeldBy(seatId, participant))
                 .flatMap(seatRepository::findById)
-                .map(seat -> SeatHoldResponse.of(seat, seatHoldService.getRemainingMs(seat.getId())));
+                .map(seat -> SeatHoldResponse.of(seat, seatHoldStore.getRemainingMs(seat.getId())));
     }
 
     /**
      * 선점을 취소하고 다시 고를 수 있게 한다.
      */
     public void releaseHold(Participant participant, Long seatId) {
-        seatHoldService.release(getScheduleOf(seatId).getId(), seatId, participant);
+        seatHoldStore.release(getScheduleOf(seatId).getId(), seatId, participant);
     }
 
     public Long reserve(Participant participant, Long memberId, Long seatId) {
         Schedule schedule = getScheduleOf(seatId);
         checkAdmitted(schedule, participant);
-        if (!seatHoldService.isHeldBy(seatId, participant)) {
+        if (!seatHoldStore.isHeldBy(seatId, participant)) {
             throw new BusinessException(ErrorCode.SEAT_HOLD_EXPIRED);
         }
 
-        Long reservationId = reservationService.reserve(memberId, seatId);
-        seatHoldService.release(schedule.getId(), seatId, participant);
+        Long reservationId = reservationWriter.save(memberId, seatId);
+        seatHoldStore.release(schedule.getId(), seatId, participant);
         if (schedule.isPractice()) queueService.leave(schedule.getId(), participant);
         return reservationId;
     }

@@ -69,6 +69,15 @@ class TicketingServiceTest {
     }
 
     @Test
+    void 오픈_전이면_좌석을_선점할_수_없다() {
+        Schedule notOpened = scheduleRepository.save(new Schedule(normal.getConcert(),
+                LocalDateTime.of(2027, 5, 1, 19, 0), LocalDateTime.now().plusHours(1)));
+        Long seatId = saveSeat(notOpened, 1);
+
+        assertError(() -> ticketingService.hold(me, seatId), ErrorCode.TICKET_NOT_OPEN);
+    }
+
+    @Test
     void 연습_회차는_입장하지_않으면_좌석을_선점할_수_없다() {
         Long seatId = saveSeat(practice, 1);
 
