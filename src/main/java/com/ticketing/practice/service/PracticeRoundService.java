@@ -8,7 +8,7 @@ import com.ticketing.concert.repository.ScheduleRepository;
 import com.ticketing.concert.repository.SeatBulkRepository;
 import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
-import com.ticketing.practice.bot.BotMemberPool;
+import com.ticketing.practice.bot.BotMember;
 import com.ticketing.practice.domain.PracticeRound;
 import com.ticketing.practice.domain.PracticeSeatPlan;
 import com.ticketing.practice.dto.PracticeResultResponse;
@@ -39,7 +39,7 @@ public class PracticeRoundService {
     private final ScheduleRepository scheduleRepository;
     private final SeatBulkRepository seatBulkRepository;
     private final PracticeRoundRepository practiceRoundRepository;
-    private final BotMemberPool botMemberPool;
+    private final BotMember botMember;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -53,7 +53,7 @@ public class PracticeRoundService {
         Schedule schedule = scheduleRepository.save(
                 Schedule.practiceOf(concert, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
-        botMemberPool.fill();
+        botMember.ensureExists();
         List<Seat> seats = PracticeSeatPlan.createSeats(schedule);
         seatBulkRepository.insertAll(seats);
 

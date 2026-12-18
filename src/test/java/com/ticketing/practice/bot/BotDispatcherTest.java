@@ -52,7 +52,7 @@ class BotDispatcherTest {
     private Concert concert;
     private Schedule schedule;
     private List<Seat> seats;
-    private List<Member> bots;
+    private Member botMember;
 
     @BeforeEach
     void setUp() {
@@ -63,9 +63,7 @@ class BotDispatcherTest {
         seats = seatRepository.saveAll(IntStream.rangeClosed(1, SEATS)
                 .mapToObj(i -> new Seat(schedule, i, SeatGrade.VIP, 150_000L))
                 .toList());
-        bots = memberRepository.saveAll(IntStream.rangeClosed(1, 30)
-                .mapToObj(i -> new Member("테스트봇" + i, true))
-                .toList());
+        botMember = memberRepository.save(new Member("테스트봇", true));
     }
 
     @AfterEach
@@ -74,7 +72,7 @@ class BotDispatcherTest {
         seatRepository.deleteAll(seats);
         scheduleRepository.delete(schedule);
         concertRepository.delete(concert);
-        memberRepository.deleteAll(bots);
+        memberRepository.delete(botMember);
     }
 
     @Test

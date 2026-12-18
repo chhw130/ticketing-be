@@ -26,7 +26,7 @@ public class BotTicketing {
     private static final Set<ErrorCode> LOST_SEAT_ERRORS =
             EnumSet.of(ErrorCode.SEAT_ALREADY_HELD, ErrorCode.SEAT_ALREADY_RESERVED);
 
-    private final BotMemberPool botMemberPool;
+    private final BotMember botMember;
     private final QueueService queueService;
     private final SeatStatusService seatStatusService;
     private final TicketingService ticketingService;
@@ -38,10 +38,8 @@ public class BotTicketing {
             return;
         }
 
-        List<Long> memberIds = botMemberPool.findIds();
-        for (int i = 0; i < bots.size(); i++) {
-            Participant bot = bots.get(i);
-            Long memberId = memberIds.get(i % memberIds.size());
+        Long memberId = botMember.getId();
+        for (Participant bot : bots) {
             BotThreads.start(bot, () -> {
                 try {
                     reserveAnySeat(event.scheduleId(), bot, memberId);
