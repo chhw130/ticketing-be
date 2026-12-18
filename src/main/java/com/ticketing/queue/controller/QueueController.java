@@ -5,7 +5,6 @@ import com.ticketing.member.service.CurrentMember;
 import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.dto.QueueStatusResponse;
 import com.ticketing.queue.service.QueueService;
-import com.ticketing.queue.service.QueueStreamService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,7 +22,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class QueueController {
 
     private final QueueService queueService;
-    private final QueueStreamService queueStreamService;
     private final CurrentMember currentMember;
 
     @Operation(summary = "대기열 진입", description = "이미 줄 서 있으면 순번을 유지한다")
@@ -47,7 +45,7 @@ public class QueueController {
         return ResponseEntity.ok()
                 // 프록시(Next.js)가 압축하면 이벤트가 모였다가 한꺼번에 나가므로 변형을 막는다
                 .cacheControl(CacheControl.noCache().noTransform())
-                .body(queueStreamService.subscribe(scheduleId, participant));
+                .body(queueService.subscribe(scheduleId, participant));
     }
 
 }

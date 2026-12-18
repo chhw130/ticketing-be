@@ -3,6 +3,7 @@ package com.ticketing.queue.service;
 import com.ticketing.TestcontainersConfig;
 import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.dto.QueueState;
+import com.ticketing.queue.repository.QueueStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,8 @@ class QueueServiceTest {
 
     @Autowired
     QueueService queueService;
+    @Autowired
+    QueueStore queueStore;
     @Autowired
     StringRedisTemplate redis;
 
@@ -50,22 +53,22 @@ class QueueServiceTest {
     void 정원까지만_앞에서부터_입장하고_나간_만큼_더_입장한다() {
         enterBots(1, 5);
 
-        assertThat(queueService.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:1", "bot:2", "bot:3");
-        assertThat(queueService.admit(SCHEDULE_ID)).isEmpty();
+        assertThat(queueStore.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:1", "bot:2", "bot:3");
+        assertThat(queueStore.admit(SCHEDULE_ID)).isEmpty();
 
         queueService.leave(SCHEDULE_ID, Participant.ofBot(2));
-        assertThat(queueService.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:4");
+        assertThat(queueStore.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:4");
     }
 
     @Test
     void 시간이_지나면_다음_사람이_들어오고_먼저_입장한_사람도_계속_예매할_수_있다() throws InterruptedException {
         queueService.enter(SCHEDULE_ID, ME);
         enterBots(1, 3);
-        queueService.admit(SCHEDULE_ID);
+        queueStore.admit(SCHEDULE_ID);
 
         Thread.sleep(350);
 
-        assertThat(queueService.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:3");
+        assertThat(queueStore.admit(SCHEDULE_ID)).extracting(Participant::key).containsExactly("bot:3");
         assertThat(queueService.getStatus(SCHEDULE_ID, ME).state()).isEqualTo(QueueState.ADMITTED);
         assertThat(queueService.enter(SCHEDULE_ID, ME)).isEmpty();
     }
@@ -73,13 +76,13 @@ class QueueServiceTest {
     @Test
     void 모두_나가면_관리_대상에서_빠진다() {
         queueService.enter(SCHEDULE_ID, ME);
-        queueService.admit(SCHEDULE_ID);
-        assertThat(queueService.findLiveScheduleIds()).containsExactly(SCHEDULE_ID.toString());
+        queueStore.admit(SCHEDULE_ID);
+        assertThat(queueStore.findLiveScheduleIds()).containsExactly(SCHEDULE_ID.toString());
 
         queueService.leave(SCHEDULE_ID, ME);
-        queueService.admit(SCHEDULE_ID);
+        queueStore.admit(SCHEDULE_ID);
 
-        assertThat(queueService.findLiveScheduleIds()).isEmpty();
+        assertThat(queueStore.findLiveScheduleIds()).isEmpty();
         assertThat(redis.keys("queue:*")).isEmpty();
     }
 

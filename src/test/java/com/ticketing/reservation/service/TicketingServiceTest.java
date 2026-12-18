@@ -10,6 +10,7 @@ import com.ticketing.global.error.ErrorCode;
 import com.ticketing.member.domain.Member;
 import com.ticketing.member.repository.MemberRepository;
 import com.ticketing.queue.domain.Participant;
+import com.ticketing.queue.repository.QueueStore;
 import com.ticketing.queue.service.QueueService;
 import com.ticketing.reservation.dto.SeatDisplayStatus;
 import com.ticketing.reservation.dto.SeatStatusResponse;
@@ -38,6 +39,8 @@ class TicketingServiceTest {
     TicketingService ticketingService;
     @Autowired
     QueueService queueService;
+    @Autowired
+    QueueStore queueStore;
     @Autowired
     SeatStatusService seatStatusService;
     @Autowired
@@ -154,7 +157,7 @@ class TicketingServiceTest {
 
     private void admit(Participant participant) {
         queueService.enter(practice.getId(), participant);
-        queueService.admit(practice.getId());
+        queueStore.admit(practice.getId());
     }
 
     private void assertError(ThrowingCallable action, ErrorCode expected) {

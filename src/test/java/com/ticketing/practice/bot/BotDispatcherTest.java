@@ -7,7 +7,7 @@ import com.ticketing.concert.repository.ScheduleRepository;
 import com.ticketing.concert.repository.SeatRepository;
 import com.ticketing.member.domain.Member;
 import com.ticketing.member.repository.MemberRepository;
-import com.ticketing.queue.service.QueueService;
+import com.ticketing.queue.repository.QueueStore;
 import com.ticketing.reservation.domain.Reservation;
 import com.ticketing.reservation.domain.ReserveStatus;
 import com.ticketing.reservation.repository.ReservationRepository;
@@ -37,7 +37,7 @@ class BotDispatcherTest {
     @Autowired
     BotDispatcher botDispatcher;
     @Autowired
-    QueueService queueService;
+    QueueStore queueStore;
     @Autowired
     ConcertRepository concertRepository;
     @Autowired
@@ -83,7 +83,7 @@ class BotDispatcherTest {
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(findReservations()).hasSize(SEATS));
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
-                assertThat(queueService.findLiveScheduleIds()).doesNotContain(schedule.getId().toString()));
+                assertThat(queueStore.findLiveScheduleIds()).doesNotContain(schedule.getId().toString()));
 
         assertThat(findReservations()).hasSize(SEATS);
         assertThat(findReservations()).extracting(r -> r.getSeat().getId()).doesNotHaveDuplicates();

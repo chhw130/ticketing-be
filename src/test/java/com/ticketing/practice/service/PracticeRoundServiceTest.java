@@ -17,10 +17,12 @@ import com.ticketing.practice.dto.PracticeResultStatus;
 import com.ticketing.practice.dto.PracticeRoundResponse;
 import com.ticketing.practice.dto.UpcomingPracticeResponse;
 import com.ticketing.practice.repository.PracticeRoundRepository;
+import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.service.QueueEnteredEvent;
 import com.ticketing.reservation.dto.SeatStatusResponse;
 import com.ticketing.reservation.dto.SectionStatusResponse;
 import com.ticketing.reservation.service.ReservationWriter;
+import com.ticketing.reservation.service.TicketingService;
 import com.ticketing.reservation.service.SeatStatusService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,8 @@ class PracticeRoundServiceTest {
     PracticeRoundRepository practiceRoundRepository;
     @Autowired
     ReservationWriter reservationWriter;
+    @Autowired
+    TicketingService ticketingService;
     @Autowired
     SeatStatusService seatStatusService;
     @Autowired
@@ -113,12 +117,12 @@ class PracticeRoundServiceTest {
     }
 
     @Test
-    void 시작_직후에는_아직_예매할_수_없다() {
+    void 시작_직후에는_아직_좌석을_선점할_수_없다() {
         PracticeRoundResponse round = practiceRoundService.start(concert.getId(), 10, null);
         Long seatId = seatStatusService.findSeats(round.scheduleId()).seats().getFirst().seatId();
 
         assertThat(round.ticketOpenAt()).isAfter(LocalDateTime.now());
-        assertThatThrownBy(() -> reservationWriter.save(member.getId(), seatId))
+        assertThatThrownBy(() -> ticketingService.hold(Participant.ofMember(member.getId()), seatId))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.TICKET_NOT_OPEN);

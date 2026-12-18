@@ -1,41 +1,37 @@
 package com.ticketing.queue.service;
 
-import com.ticketing.queue.domain.Participant;
 import com.ticketing.queue.dto.QueueState;
 import com.ticketing.queue.dto.QueueStatusResponse;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
- * 대기 중인 사람에게 순번을 SSE로 보낸다. 대기가 끝나면 마지막 상태를 보내고 연결을 닫는다.
+ * 대기 중인 사람의 SSE 연결. 상태를 어떻게 구하는지는 모르고, 구독할 때 받은 함수로 매번 다시 구해 보낸다.
+ * 대기가 끝나면 마지막 상태를 보내고 연결을 닫는다.
  */
 @Slf4j
-@Service
-@RequiredArgsConstructor
-public class QueueStreamService {
+@Component
+public class QueueStreamRegistry {
 
     private static final String STATUS_EVENT = "status";
     private static final long NO_TIMEOUT = 0L;
 
-    private final QueueService queueService;
-
-    private record Subscriber(Long scheduleId, Participant participant, SseEmitter emitter, AtomicBoolean sending) {
+    private record Subscriber(Long scheduleId, Supplier<QueueStatusResponse> status, SseEmitter emitter, AtomicBoolean sending) {
     }
 
     private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
 
-
-    public SseEmitter subscribe(Long scheduleId, Participant participant) {
+    public SseEmitter subscribe(Long scheduleId, Supplier<QueueStatusResponse> status) {
         SseEmitter emitter = new SseEmitter(NO_TIMEOUT);
-        Subscriber subscriber = new Subscriber(scheduleId, participant, emitter, new AtomicBoolean());
+        Subscriber subscriber = new Subscriber(scheduleId, status, emitter, new AtomicBoolean());
         emitter.onCompletion(() -> subscribers.remove(subscriber));
         emitter.onError(e -> subscribers.remove(subscriber));
         subscribers.add(subscriber);
@@ -51,15 +47,13 @@ public class QueueStreamService {
     }
 
     private void send(Subscriber subscriber) {
-        // 이전 전송이 아직 끝나지 않았으면 이번 순번은 건너뛴다
-        // ex : 인터넷이 느린 사용자
-        boolean isSent = subscriber.sending().compareAndSet(false, true);
-        if (!isSent) {
+        // 이전 전송이 아직 끝나지 않았으면(느린 연결) 이번 순번은 건너뛴다
+        if (!subscriber.sending().compareAndSet(false, true)) {
             return;
         }
         SseEmitter emitter = subscriber.emitter();
         try {
-            QueueStatusResponse status = queueService.getStatus(subscriber.scheduleId(), subscriber.participant());
+            QueueStatusResponse status = subscriber.status().get();
             emitter.send(SseEmitter.event().name(STATUS_EVENT).data(status, MediaType.APPLICATION_JSON));
             if (status.state() != QueueState.WAITING) {
                 emitter.complete();
