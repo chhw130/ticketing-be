@@ -18,7 +18,7 @@ public record UpcomingPracticeResponse(
         Schedule schedule = round.getSchedule();
         return new UpcomingPracticeResponse(
                 round.getId(),
-                schedule.getConcert().getTitle(),
+                schedule.concertTitleOrNull(),
                 schedule.getTicketOpenAt(),
                 Duration.between(now, schedule.getTicketOpenAt()).toMillis(),
                 round.getBotCount()

@@ -105,11 +105,11 @@ class PracticeRoundServiceTest {
     }
 
     @Test
-    void 공연을_고르지_않으면_공연예정_중에서_정해진다() {
+    void 공연을_고르지_않으면_공연_없이_시작한다() {
         PracticeRoundResponse round = practiceRoundService.start(null, 10, null);
 
-        Concert picked = scheduleRepository.findById(round.scheduleId()).orElseThrow().getConcert();
-        assertThat(picked.getStartDate()).isAfter(LocalDate.now());
+        assertThat(scheduleRepository.findById(round.scheduleId()).orElseThrow().getConcert()).isNull();
+        assertThat(practiceRoundService.findResult(1L, round.id()).concertTitle()).isNull();
     }
 
     @Test

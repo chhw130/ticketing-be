@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -31,7 +32,7 @@ public class Schedule {
 	// LAZY: 회차를 조회할 때 공연은 바로 가져오지 않고, 공연 값을 실제로 쓸 때 가져온다
 	// (@ManyToOne의 기본값은 EAGER라서 직접 LAZY로 지정해야 한다)
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "concert_id", nullable = false)
+	@JoinColumn(name = "concert_id")
 	private Concert concert;
 
 	@Column(nullable = false)
@@ -51,11 +52,21 @@ public class Schedule {
 		this.ticketOpenAt = ticketOpenAt;
 	}
 
+	/** @param concert null이면 공연 없는 연습 회차가 된다 */
 	public static Schedule practiceOf(Concert concert, LocalDateTime ticketOpenAt) {
 		// KOPIS 목록에는 공연 시각이 없어 19시로 정해 둔다
-		Schedule schedule = new Schedule(concert, concert.getStartDate().atTime(19, 0), ticketOpenAt);
+		LocalDate startDate = concert != null ? concert.getStartDate() : ticketOpenAt.toLocalDate();
+		Schedule schedule = new Schedule(concert, startDate.atTime(19, 0), ticketOpenAt);
 		schedule.practice = true;
 		return schedule;
+	}
+
+	public Long concertIdOrNull() {
+		return concert != null ? concert.getId() : null;
+	}
+
+	public String concertTitleOrNull() {
+		return concert != null ? concert.getTitle() : null;
 	}
 
 	public boolean isOpen(LocalDateTime now) {

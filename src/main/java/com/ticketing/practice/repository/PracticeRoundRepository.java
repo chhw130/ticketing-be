@@ -32,7 +32,7 @@ public interface PracticeRoundRepository extends JpaRepository<PracticeRound, Lo
             )
             from PracticeRound p
             join p.schedule s
-            join s.concert c
+            left join s.concert c
             left join Reservation r on r.id = (
                 select min(m.id) from Reservation m
                 where m.schedule = s and m.member.id = :memberId and m.status <> CANCELED

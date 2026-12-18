@@ -31,7 +31,6 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class BotRunner {
 
-    // 오픈 직후에 몰리고 갈수록 뜸해지도록 지수분포로 도착한다. 평균 2.2초, 늦어도 10초
     private static final int MIN_ARRIVAL_MS = 200;
     private static final int MEAN_ARRIVAL_MS = 2000;
     private static final int MAX_ARRIVAL_MS = 10_000;

@@ -19,7 +19,7 @@ public record ScheduleSectionsResponse(
     public static ScheduleSectionsResponse of(Schedule schedule, LocalDateTime now, List<SectionStatusResponse> sections) {
         return new ScheduleSectionsResponse(
                 schedule.getId(),
-                schedule.getConcert().getId(),
+                schedule.concertIdOrNull(),
                 schedule.getStartAt(),
                 schedule.getTicketOpenAt(),
                 schedule.isOpen(now),

@@ -24,7 +24,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -45,12 +44,10 @@ public class PracticeRoundService {
     private final MemberRepository memberRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    /** @param concertId null이면 공연을 무작위로 정한다 */
+    /** @param concertId null이면 공연 없이 시작한다 */
     @Transactional
     public PracticeRoundResponse start(Long concertId, int botCount, LocalDateTime openAt) {
-        Concert concert = (concertId != null
-                ? concertRepository.findById(concertId)
-                : concertRepository.findRandomUpcomingFirst(LocalDate.now()))
+        Concert concert = concertId == null ? null : concertRepository.findById(concertId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CONCERT_NOT_FOUND, "id=" + concertId));
 
         Schedule schedule = scheduleRepository.save(

@@ -20,7 +20,7 @@ public record ScheduleResponse(
 		return new ScheduleResponse(
 				schedule.getId(),
 				// LAZY 프록시에서 id만 꺼내는 건 추가 쿼리가 나가지 않는다 (FK 값으로 이미 알고 있음)
-				schedule.getConcert().getId(),
+				schedule.concertIdOrNull(),
 				schedule.getStartAt(),
 				schedule.getTicketOpenAt()
 		);
