@@ -61,10 +61,7 @@ public class TicketingService {
                 .flatMap(seatRepository::findById)
                 .map(seat -> SeatHoldResponse.of(seat, seatHoldStore.getRemainingMs(seat.getId())));
     }
-
-    /**
-     * 선점을 취소하고 다시 고를 수 있게 한다.
-     */
+    
     public void releaseHold(Participant participant, Long seatId) {
         seatHoldStore.release(getScheduleOf(seatId).getId(), seatId, participant);
     }
