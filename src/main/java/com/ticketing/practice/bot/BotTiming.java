@@ -1,4 +1,4 @@
-package com.ticketing.practice.domain;
+package com.ticketing.practice.bot;
 
 import java.util.concurrent.ThreadLocalRandom;
 

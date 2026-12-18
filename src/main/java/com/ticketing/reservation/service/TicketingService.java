@@ -33,14 +33,20 @@ public class TicketingService {
 
     public SeatHoldResponse hold(Participant participant, Long seatId) {
         Schedule schedule = getScheduleOf(seatId);
-        if (!schedule.isOpen(LocalDateTime.now())) throw new BusinessException(ErrorCode.TICKET_NOT_OPEN);
+        if (!schedule.isOpen(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.TICKET_NOT_OPEN);
+        }
+
         checkAdmitted(schedule, participant);
 
-        if (!seatHoldService.hold(schedule.getId(), seatId, participant)) {
+        boolean isHold = seatHoldService.hold(schedule.getId(), seatId, participant);
+        if (!isHold) {
             throw new BusinessException(ErrorCode.SEAT_ALREADY_HELD, "seatId=" + seatId);
         }
         // 예매가 끝나야 선점이 풀리므로, 선점한 뒤에 확인해야 방금 팔린 좌석을 놓치지 않는다
-        if (reservationRepository.existsBySeatIdAndStatusNot(seatId, ReserveStatus.CANCELED)) {
+        boolean isReserved = reservationRepository.existsBySeatIdAndStatusNot(seatId, ReserveStatus.CANCELED);
+
+        if (isReserved) {
             seatHoldService.release(schedule.getId(), seatId, participant);
             throw new BusinessException(ErrorCode.SEAT_ALREADY_RESERVED, "seatId=" + seatId);
         }
@@ -55,7 +61,9 @@ public class TicketingService {
                 .map(seat -> SeatHoldResponse.of(seat, seatHoldService.getRemainingMs(seat.getId())));
     }
 
-    /** 선점을 취소하고 다시 고를 수 있게 한다. */
+    /**
+     * 선점을 취소하고 다시 고를 수 있게 한다.
+     */
     public void releaseHold(Participant participant, Long seatId) {
         seatHoldService.release(getScheduleOf(seatId).getId(), seatId, participant);
     }

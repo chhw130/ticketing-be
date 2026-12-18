@@ -1,4 +1,4 @@
-package com.ticketing.practice.service;
+package com.ticketing.practice.bot;
 
 import com.ticketing.TestcontainersConfig;
 import com.ticketing.concert.domain.*;
@@ -30,12 +30,12 @@ import static org.awaitility.Awaitility.await;
 // 봇이 별도 스레드에서 동작하므로 @Transactional 롤백을 쓸 수 없다
 @SpringBootTest(properties = "queue.admit-interval=200ms")
 @Import(TestcontainersConfig.class)
-class BotRunnerTest {
+class BotDispatcherTest {
 
     private static final int SEATS = 10;
 
     @Autowired
-    BotRunner botRunner;
+    BotDispatcher botDispatcher;
     @Autowired
     QueueService queueService;
     @Autowired
@@ -79,7 +79,7 @@ class BotRunnerTest {
 
     @Test
     void 봇이_좌석보다_많으면_줄을_서서_좌석_수만큼만_겹치지_않게_예매한다() {
-        botRunner.sendToQueue(schedule.getId(), 30);
+        botDispatcher.sendToQueue(schedule.getId(), 30);
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(findReservations()).hasSize(SEATS));
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->

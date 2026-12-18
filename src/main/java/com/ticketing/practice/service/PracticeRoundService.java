@@ -8,8 +8,7 @@ import com.ticketing.concert.repository.ScheduleRepository;
 import com.ticketing.concert.repository.SeatBulkRepository;
 import com.ticketing.global.error.BusinessException;
 import com.ticketing.global.error.ErrorCode;
-import com.ticketing.member.domain.Member;
-import com.ticketing.member.repository.MemberRepository;
+import com.ticketing.practice.bot.BotMemberPool;
 import com.ticketing.practice.domain.PracticeRound;
 import com.ticketing.practice.domain.PracticeSeatPlan;
 import com.ticketing.practice.dto.PracticeResultResponse;
@@ -27,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -36,13 +34,12 @@ public class PracticeRoundService {
 
     private static final Duration DEFAULT_OPEN_DELAY = Duration.ofSeconds(30);
     private static final int HISTORY_SIZE = 20;
-    private static final int BOT_MEMBER_POOL_SIZE = 100;
 
     private final ConcertRepository concertRepository;
     private final ScheduleRepository scheduleRepository;
     private final SeatBulkRepository seatBulkRepository;
     private final PracticeRoundRepository practiceRoundRepository;
-    private final MemberRepository memberRepository;
+    private final BotMemberPool botMemberPool;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -56,7 +53,7 @@ public class PracticeRoundService {
         Schedule schedule = scheduleRepository.save(
                 Schedule.practiceOf(concert, openAt != null ? openAt : LocalDateTime.now().plus(DEFAULT_OPEN_DELAY)));
 
-        ensureBotMembers();
+        botMemberPool.fill();
         List<Seat> seats = PracticeSeatPlan.createSeats(schedule);
         seatBulkRepository.insertAll(seats);
 
@@ -102,21 +99,5 @@ public class PracticeRoundService {
     public void recordQueueEntry(QueueEnteredEvent event) {
         practiceRoundRepository.findByScheduleId(event.scheduleId())
                 .ifPresent(round -> round.recordQueueEntry(event.arrivalOrder(), event.enteredAt()));
-    }
-
-    /**
-     * 입장한 봇이 예매할 때 쓰는 회원. 봇 수만큼 만들지 않고 정해진 인원을 돌려 쓴다.
-     */
-    public List<Long> findBotMemberIds() {
-        return memberRepository.findByIsBotTrueOrderByIdAsc(Limit.of(BOT_MEMBER_POOL_SIZE)).stream()
-                .map(Member::getId)
-                .toList();
-    }
-
-    private void ensureBotMembers() {
-        List<Member> newBots = IntStream.rangeClosed(findBotMemberIds().size() + 1, BOT_MEMBER_POOL_SIZE)
-                .mapToObj(i -> new Member("봇" + i, true))
-                .toList();
-        memberRepository.saveAll(newBots);
     }
 }
